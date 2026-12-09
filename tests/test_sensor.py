@@ -360,3 +360,17 @@ async def test_monatswerte_fuer_diagramme(umgebung):
     from custom_components.energie_auswertung.sensor import EnergieSensor
 
     assert "monate" in EnergieSensor._Entity__combined_unrecorded_attributes
+
+
+async def test_leeres_vorjahr_wird_nicht_zwischengespeichert(umgebung):
+    """Kommt die Statistik eines Vorjahres erst nach dem Start an (z. B. Import,
+    Datenbank-Migration), erscheint sie beim nächsten Aktualisieren."""
+    hass = umgebung
+    entry = await _einrichten(
+        hass, {CONF_SPARTEN: ["strom"], CONF_NETZBEZUG: NETZ}, EnergieDaten([JAHRESVERTRAG])
+    )
+    assert _st(hass, entry, "jahreswerte").attributes["monate"]["netzbezug"]["2025"] == [None] * 12
+    await _importiere(hass, _monate(50.0, bis=12, jahr=2025), entity=NETZ)
+    await entry.runtime_data.coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert _st(hass, entry, "jahreswerte").attributes["monate"]["netzbezug"]["2025"] == [50.0] * 12

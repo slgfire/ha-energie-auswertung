@@ -182,7 +182,9 @@ class EnergieCoordinator(DataUpdateCoordinator[EnergieErgebnis]):
         # Identität: m³ bleiben m³, die Umrechnung erfolgt mit aktuellen Verträgen
         werte = await monatswerte(self.hass, entity_id, jahr, lambda _m, x: x)
         neujahr = heute.month == 1 and heute.day == 1 and jahr == heute.year - 1
-        if jahr < heute.year and not neujahr:
+        # Leere Ergebnisse nicht merken: Die Statistik kann noch nachkommen
+        # (Recorder schreibt nach einem Import oder einer Migration noch)
+        if werte and jahr < heute.year and not neujahr:
             self._cache[(jahr, schluessel)] = werte
         return werte
 

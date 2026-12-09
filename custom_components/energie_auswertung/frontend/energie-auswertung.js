@@ -779,15 +779,19 @@ const APEX_BASIS = {
 };
 
 /** Jahresdiagramm über 5 Jahre (aktuelles Jahr rechts). */
+// Anzahl Jahre in den Jahresdiagrammen (2–5, je nachdem, seit wann es Daten gibt)
+let JAHRE_SPANNE = 5;
+
 function apexJahre(titel, apex, series, extra = {}) {
   return {
     type: "custom:apexcharts-card",
-    graph_span: "5y",
+    graph_span: `${JAHRE_SPANNE}y`,
     span: { end: "year", offset: "-182d" },
     update_interval: "15min",
     header: { show: true, title: titel, show_states: false },
     apex_config: {
-      xaxis: { labels: { format: "yyyy" } },
+      // Ein Strich je Jahr; sonst wiederholt ApexCharts bei wenigen Jahren die Jahreszahl
+      xaxis: { labels: { format: "yyyy" }, tickAmount: JAHRE_SPANNE },
       legend: { show: true, position: "top" },
       grid: { borderColor: "rgba(128,128,128,0.15)" },
       tooltip: { x: { format: "yyyy" } },
@@ -1028,6 +1032,8 @@ function uebersicht({ hass, reg, vt, sparten, pv, mushroom, apex, fehlend, zaehl
 
   /* Jahresdiagramme + Verträge */
   const jw = reg.jahreswerte;
+  const jahre = Object.keys((((hass.states[jw] || {}).attributes || {}).jahre) || {});
+  JAHRE_SPANNE = Math.min(5, Math.max(2, jahre.length));
   const heading = (heading, icon) => ({ type: "heading", heading, icon, tap_action: tap });
   if (apex && jw && sparten.length) {
     sections.push({ type: "grid", column_span: 1, cards: [heading("Kosten pro Jahr", "mdi:finance"), kostenDiagramm(jw, sparten, reg)] });

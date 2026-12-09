@@ -8,6 +8,15 @@ Home-Assistant-Integration für Energiekosten und Verbrauch: Verträge und Tarif
 
 > **Beta.** Die Integration ist in Entwicklung (Versionen `0.x.y`) und steht nicht im Katalog. Sie wird per Link installiert. Datenmodell und Oberfläche können sich noch ändern. Fehler bitte melden (siehe unten).
 
+![Übersicht: Kosten, Preise und Verbrauch pro Jahr, Monatsvergleich und PV-Bilanz](https://raw.githubusercontent.com/slgfire/ha-energie-auswertung/main/bilder/uebersicht.png)
+
+<table><tr>
+<td width="72%"><img src="https://raw.githubusercontent.com/slgfire/ha-energie-auswertung/main/bilder/vertraege.png" alt="Verträge und Dokumente: Zeitstrahl der Anbieter, Unterlagen pro Jahr, Eingabe"></td>
+<td width="28%"><img src="https://raw.githubusercontent.com/slgfire/ha-energie-auswertung/main/bilder/handy.png" alt="Ansicht auf dem Handy"></td>
+</tr></table>
+
+<sub>Screenshots mit erfundenen Demo-Daten.</sub>
+
 ## Was sie kann
 
 - Kosten Jahr bisher, Prognose und Effektivpreis je Sparte aus der Langzeitstatistik deiner Zähler
