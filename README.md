@@ -1,4 +1,8 @@
-# Energie-Auswertung
+<p align="center">
+  <img src="https://raw.githubusercontent.com/slgfire/ha-energie-auswertung/main/custom_components/energie_auswertung/brand/icon@2x.png" alt="Energie-Auswertung" width="128">
+</p>
+
+<h1 align="center">Energie-Auswertung</h1>
 
 Home-Assistant-Integration für Energiekosten und Verbrauch: Verträge und Tarife für Strom, Wärmepumpe und Gas (dazu PV-Anlage), Kosten pro Jahr, Effektivpreis, Kündigungsfristen, Bonus und ein fertiges Dashboard. Optional mit Paperless-ngx als Quelle für Tarifdokumente.
 
@@ -85,6 +89,30 @@ Statt Verträge von Hand einzutragen, kannst du Tarifdokumente in Paperless pfle
 1. In den Optionen URL und API-Token hinterlegen.
 2. Aktion **Paperless-Felder anlegen** (`paperless_felder_anlegen`) ausführen. Sie legt die Felder an und ergänzt fehlende Optionen der Sparte.
 3. An den Dokumenten die Felder ausfüllen.
+
+### API-Token in Paperless erzeugen
+
+1. In Paperless oben rechts auf deinen Benutzer klicken → **Mein Profil**.
+2. Bei **API-Auth-Token** auf das Pfeil-Symbol (Token erzeugen) klicken und den Token kopieren.
+3. In Home Assistant bei der Integration unter **Konfigurieren → Paperless** die Adresse von Paperless eintragen, so wie du sie im Browser aufrufst (z. B. `http://paperless.local:8000`, ohne `/api`), und den Token einfügen.
+
+Der Benutzer braucht Leserechte auf die Energie-Dokumente. Für **Paperless-Felder anlegen** muss er außerdem benutzerdefinierte Felder anlegen dürfen, und damit Handeingaben zurückgeschrieben werden können, Dokumente bearbeiten dürfen. Ein Tag ist nicht nötig: Die Integration erkennt ihre Dokumente an den `Energie: `-Feldern.
+
+### Beispiel: neuen Vertrag hinzufügen
+
+1. Die Vertragsbestätigung als PDF in Paperless hochladen.
+2. Das Dokument öffnen → **Benutzerdefinierte Felder** → nacheinander hinzufügen und ausfüllen:
+   - `Energie: Sparte` = Strom
+   - `Energie: Anbieter` = Name des Versorgers, `Energie: Tarif` = Tarifname
+   - `Energie: Gültig ab` = 01.01.2027, `Energie: Gültig bis` = 31.12.2027
+   - `Energie: Arbeitspreis ct/kWh` = 28,5, `Energie: Grundpreis €/Monat` = 12,90
+   - optional: Abschlag, Bonus, Kündigen bis, angenommener Verbrauch
+3. Speichern.
+4. Im Dashboard unter **Verträge & Dokumente** auf **Tarife aus Paperless laden** tippen (oder bis zum nächsten täglichen Abgleich warten). Der Vertrag erscheint im Zeitstrahl. Ein Tipp auf „Vertrag“ öffnet das Dokument in Paperless.
+
+Die Schlussrechnung später genauso: PDF hochladen, `Sparte`, `Gültig bis`, `Verbrauch kWh` und `Kosten effektiv €` (bzw. `Kosten vor Bonus €`) ausfüllen. Dann rechnet die Integration für dieses Jahr mit den tatsächlichen Kosten statt mit der Schätzung.
+
+Zeigt die Kachel **Tarife aus Paperless laden** „unvollständig“, fehlt an einem Dokument ein Pflichtfeld (siehe Tabellen unten).
 
 Alle Felder tragen das Präfix **`Energie: `** (z. B. `Energie: Anbieter`):
 
