@@ -84,6 +84,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnergieConfigEntry) -> b
             entry, data={k: v for k, v in entry.data.items() if k != "pv_start"}
         )
     coordinator = EnergieCoordinator(hass, entry, store)
+    coordinator.paperless_sync = await store.async_sync_laden()
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = EnergieRuntime(store=store, coordinator=coordinator)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

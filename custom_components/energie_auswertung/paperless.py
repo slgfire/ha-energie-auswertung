@@ -524,18 +524,19 @@ async def async_paperless_sync(hass: HomeAssistant, entry) -> SyncErgebnis:
         name = type(err).__name__
         _LOGGER.error("Paperless-Sync fehlgeschlagen: %s", name)
         async_fehler_melden(hass, name)
-        _merken(laufzeit, {"ok": False, "fehler": name}, erfolg=False)
+        await _merken(laufzeit, {"ok": False, "fehler": name}, erfolg=False)
         raise
     if erg.geaendert:
         await laufzeit.coordinator.async_neu_laden()
     async_fehler_zuruecksetzen(hass)
-    _merken(laufzeit, erg.to_dict(), erfolg=True)
+    await _merken(laufzeit, erg.to_dict(), erfolg=True)
     return erg
 
 
-def _merken(laufzeit, ergebnis: dict[str, Any], *, erfolg: bool) -> None:
+async def _merken(laufzeit, ergebnis: dict[str, Any], *, erfolg: bool) -> None:
     """Ergebnis merken; der Zeitstempel ist der des letzten erfolgreichen Syncs."""
     vorher = laufzeit.coordinator.paperless_sync
     zeit = dt_util.utcnow() if erfolg else (vorher[0] if vorher else None)
     laufzeit.coordinator.paperless_sync = (zeit, ergebnis)
+    await laufzeit.store.async_sync_merken(zeit, ergebnis)
     laufzeit.coordinator.async_update_listeners()

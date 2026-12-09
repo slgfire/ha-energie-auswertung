@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
+from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .models import EnergieDaten, Vertrag
@@ -18,6 +20,8 @@ class EnergieStore:
 
     def __init__(self, hass: HomeAssistant, entry_id: str) -> None:
         self._store: Store[dict] = Store(hass, STORE_VERSION, f"{DOMAIN}.{entry_id}")
+        # Stand des letzten Paperless-Syncs, damit er einen Neustart überlebt
+        self._sync: Store[dict] = Store(hass, 1, f"{DOMAIN}.{entry_id}.sync")
 
     async def async_load(self) -> EnergieDaten:
         raw = await self._store.async_load()
@@ -27,8 +31,25 @@ class EnergieStore:
         await self._store.async_save(daten.to_dict())
 
     async def async_remove(self) -> None:
-        """Store-Datei löschen (Config Entry entfernt)."""
+        """Store-Dateien löschen (Config Entry entfernt)."""
         await self._store.async_remove()
+        await self._sync.async_remove()
+
+    async def async_sync_laden(self) -> tuple[datetime | None, dict[str, Any]] | None:
+        """Gespeicherten Stand des letzten Paperless-Syncs laden."""
+        raw = await self._sync.async_load()
+        if not raw or not isinstance(raw.get("ergebnis"), dict):
+            return None
+        zeit = dt_util.parse_datetime(raw["zeit"]) if raw.get("zeit") else None
+        return zeit, raw["ergebnis"]
+
+    async def async_sync_merken(
+        self, zeit: datetime | None, ergebnis: dict[str, Any]
+    ) -> None:
+        """Stand des letzten Paperless-Syncs speichern."""
+        await self._sync.async_save(
+            {"zeit": zeit.isoformat() if zeit else None, "ergebnis": ergebnis}
+        )
 
     @staticmethod
     def vertrag_finden(

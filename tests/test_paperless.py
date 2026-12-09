@@ -386,3 +386,18 @@ async def test_sync_wartet_auf_store_sperre(setup_umgebung, aioclient_mock):
         assert not aufgabe.done()
     await aufgabe
     assert len((await entry.runtime_data.store.async_load()).vertraege) == 1
+
+
+async def test_sync_stand_ueberlebt_neustart(setup_umgebung, aioclient_mock):
+    """Zeitpunkt und Ergebnis des letzten Syncs sind nach einem Neustart wieder da."""
+    hass = setup_umgebung
+    entry = await _entry(hass)
+    _mock_paperless(aioclient_mock)
+    await async_paperless_sync(hass, entry)
+    vorher = entry.runtime_data.coordinator.paperless_sync
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    nachher = entry.runtime_data.coordinator.paperless_sync
+    assert nachher is not None
+    assert nachher[0] == vorher[0]
+    assert nachher[1]["vertraege"] == 1
