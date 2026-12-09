@@ -1,0 +1,354 @@
+"""Coordinator: verbindet Store, Langzeitstatistik und Rechenmodule."""
+
+from __future__ import annotations
+
+import calendar
+import logging
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.util import dt as dt_util
+
+from . import pv as pv_rechnung
+from .const import (
+    CONF_BRENNWERT,
+    CONF_EINSPEISUNG,
+    CONF_GAS,
+    CONF_NETZBEZUG,
+    CONF_PV,
+    CONF_SPARTEN,
+    CONF_WP,
+    CONF_WP_ART,
+    CONF_ZUSTANDSZAHL,
+    DEFAULT_BRENNWERT,
+    DEFAULT_ZUSTANDSZAHL,
+    DOMAIN,
+    WP_ART_EIGENER_ZAEHLER,
+    WP_ART_ZWISCHENZAEHLER,
+    konfig,
+)
+from .models import EnergieDaten, Vertrag
+from .statistik import erstes_jahr, gas_einheit, monatswerte
+from .store import EnergieStore
+from .tarif import (
+    Kosten,
+    bonus_offen,
+    jahreskosten,
+    kosten_zeitraum,
+    kuendigung_naechste,
+    profil,
+    prognose,
+    vertrag_am,
+)
+
+_LOGGER = logging.getLogger(__name__)
+
+UPDATE_INTERVALL = timedelta(minutes=15)
+FRUEHESTES_JAHR = 2015
+
+# Zähler-Schlüssel (wie in EnergieDaten.jahreswerte) → Config-Key
+ZAEHLER = {
+    "netzbezug": CONF_NETZBEZUG,
+    "einspeisung": CONF_EINSPEISUNG,
+    "pv": CONF_PV,
+    "waermepumpe": CONF_WP,
+    "gas": CONF_GAS,
+}
+# Vertragssparte → Zähler, nach dem abgerechnet wird (Strom: Netzbezug)
+SPARTE_ZAEHLER = {"strom": "netzbezug", "waermepumpe": "waermepumpe", "gas": "gas"}
+
+GEHEIM = ("malo_id", "zaehler")
+
+
+def bereinigt(vertrag: Vertrag) -> dict[str, Any]:
+    """Vertrag als JSON-taugliches Dict ohne MaLo und Zählernummer."""
+    return {k: v for k, v in vertrag.to_dict().items() if k not in GEHEIM}
+
+
+def zaehler_entitaeten(k: dict) -> dict[str, str]:
+    """Konfigurierte Zähler: Schlüssel → entity_id."""
+    return {name: k[conf] for name, conf in ZAEHLER.items() if k.get(conf)}
+
+
+def vertragssparten(k: dict) -> list[str]:
+    """Sparten mit eigenen Verträgen und Kosten-Sensoren."""
+    gewaehlt = k.get(CONF_SPARTEN) or ["strom"]
+    sparten = ["strom"]
+    if (
+        "waermepumpe" in gewaehlt
+        and k.get(CONF_WP)
+        and k.get(CONF_WP_ART) == WP_ART_EIGENER_ZAEHLER
+    ):
+        sparten.append("waermepumpe")
+    if "gas" in gewaehlt and k.get(CONF_GAS):
+        sparten.append("gas")
+    return sparten
+
+
+def hat_pv(k: dict) -> bool:
+    return "pv" in (k.get(CONF_SPARTEN) or []) and bool(k.get(CONF_PV))
+
+
+def hat_wp_zwischenzaehler(k: dict) -> bool:
+    return (
+        "waermepumpe" in (k.get(CONF_SPARTEN) or [])
+        and bool(k.get(CONF_WP))
+        and k.get(CONF_WP_ART) == WP_ART_ZWISCHENZAEHLER
+    )
+
+
+@dataclass
+class SparteErgebnis:
+    """Kennzahlen einer Vertragssparte im laufenden Jahr."""
+
+    vertrag: Vertrag | None
+    kosten_bisher: Kosten
+    kosten_prognose: Kosten
+    kwh_prognose: float
+
+
+@dataclass
+class EnergieErgebnis:
+    """Ergebnis einer Aktualisierung."""
+
+    jahr: int
+    heute: date
+    daten: EnergieDaten
+    sparten: dict[str, SparteErgebnis] = field(default_factory=dict)
+    # Jahr → {Sparte: jahreskosten-Dict, "pv"/"einspeisung"/"netzbezug": kWh}
+    jahreswerte: dict[int, dict[str, Any]] = field(default_factory=dict)
+    pv: dict | None = None
+    kuendigung: Vertrag | None = None
+    bonus_offen: list[Vertrag] = field(default_factory=list)
+    wp_anteil: dict | None = None
+    # Zähler → {"Jahr": 12 Monatswerte in kWh (None = Zukunft/keine Daten)}
+    # für laufendes und Vorjahr; Grundlage der Monatsdiagramme
+    monate: dict[str, dict[str, list[float | None]]] = field(default_factory=dict)
+
+
+def _verteilt(jahr: int, kwh: float) -> dict[int, float]:
+    """Jahreswert gleichmäßig nach Tagen auf die Monate verteilen.
+
+    So rechnet ``tarif`` jeden Tag mit dem dann gültigen Vertrag; ein
+    Vertragswechsel im Jahr wird anteilig berücksichtigt.
+    """
+    tage_jahr = 366 if calendar.isleap(jahr) else 365
+    return {
+        m: kwh * calendar.monthrange(jahr, m)[1] / tage_jahr for m in range(1, 13)
+    }
+
+
+class EnergieCoordinator(DataUpdateCoordinator[EnergieErgebnis]):
+    """Rechnet alle 15 Minuten Kosten und Kennzahlen neu."""
+
+    config_entry: ConfigEntry
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, store: EnergieStore) -> None:
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=entry,
+            name=DOMAIN,
+            update_interval=UPDATE_INTERVALL,
+        )
+        self._store = store
+        self._daten: EnergieDaten | None = None
+        # Rohwerte (kWh bzw. m³) abgeschlossener Jahre: (Jahr, Zähler) → Monate
+        self._cache: dict[tuple[int, str], dict[int, float]] = {}
+        self._cache_jahr: int | None = None
+        self._erstes_jahr: dict[str, int | None] = {}
+        # Letzter Paperless-Sync: Zeitpunkt des letzten Erfolgs und Ergebnis des letzten Laufs
+        self.paperless_sync: tuple[datetime | None, dict[str, Any]] | None = None
+
+    async def async_neu_laden(self) -> None:
+        """Store neu lesen und sofort rechnen (nach jeder Änderung)."""
+        self._daten = await self._store.async_load()
+        await self.async_refresh()
+
+    async def _roh(
+        self, schluessel: str, entity_id: str, jahr: int, heute: date
+    ) -> dict[int, float]:
+        """Monatswerte des Zählers; abgeschlossene Jahre aus dem Cache.
+
+        Am 1.1. wird das Vorjahr noch nicht zwischengespeichert, weil die
+        Statistik der letzten Stunden des 31.12. evtl. noch fehlt.
+        """
+        if jahr < heute.year and (jahr, schluessel) in self._cache:
+            return self._cache[(jahr, schluessel)]
+        # Identität: m³ bleiben m³, die Umrechnung erfolgt mit aktuellen Verträgen
+        werte = await monatswerte(self.hass, entity_id, jahr, lambda _m, x: x)
+        neujahr = heute.month == 1 and heute.day == 1 and jahr == heute.year - 1
+        if jahr < heute.year and not neujahr:
+            self._cache[(jahr, schluessel)] = werte
+        return werte
+
+    def _gas_umrechnung(self, k: dict, vertraege: list[Vertrag], jahr: int):
+        def umrechnung(monat: int, m3: float) -> float:
+            v = vertrag_am(vertraege, "gas", date(jahr, monat, 15))
+            brennwert = (v and v.brennwert) or k.get(CONF_BRENNWERT) or DEFAULT_BRENNWERT
+            zustand = (
+                (v and v.zustandszahl) or k.get(CONF_ZUSTANDSZAHL) or DEFAULT_ZUSTANDSZAHL
+            )
+            return m3 * brennwert * zustand
+
+        return umrechnung
+
+    async def _startjahr(self, zaehler: dict[str, str], daten: EnergieDaten, jahr: int) -> int:
+        kandidaten = [jahr]
+        for name, entity_id in zaehler.items():
+            if name not in self._erstes_jahr:
+                self._erstes_jahr[name] = await erstes_jahr(
+                    self.hass, entity_id, FRUEHESTES_JAHR
+                )
+            if self._erstes_jahr[name] is not None:
+                kandidaten.append(self._erstes_jahr[name])
+        kandidaten += [v.vertragsbeginn.year for v in daten.vertraege]
+        kandidaten += list(daten.jahreswerte)
+        kandidaten += [i.jahr for i in daten.ist_werte]
+        return max(min(kandidaten), FRUEHESTES_JAHR)
+
+    async def _async_update_data(self) -> EnergieErgebnis:
+        if self._daten is None:
+            self._daten = await self._store.async_load()
+        daten = self._daten
+        k = konfig(self.config_entry)
+        jetzt = dt_util.now()
+        heute = jetzt.date()
+        jahr = heute.year
+        if self._cache_jahr != jahr:
+            self._cache.clear()
+            self._erstes_jahr.clear()
+            self._cache_jahr = jahr
+
+        zaehler = zaehler_entitaeten(k)
+        gas_m3 = "gas" in zaehler and await gas_einheit(self.hass, zaehler["gas"]) == "m3"
+
+        gemerkt: dict[tuple[str, int], dict[int, float]] = {}
+
+        async def monate(name: str, j: int) -> dict[int, float]:
+            """kWh je Monat; Vorjahre mit Lücken aus daten.jahreswerte.
+
+            Für ein Vorjahr gewinnt ein Seed-Wert aus ``daten.jahreswerte``,
+            sobald die Statistik nicht alle 12 Monate mit Werten > 0 hat
+            (z. B. Statistik erst ab September oder nur der Startwert der
+            Summe). Der Seed wird nach Tagen auf die Monate verteilt.
+            """
+            if (name, j) in gemerkt:
+                return gemerkt[(name, j)]
+            werte: dict[int, float] = {}
+            if name in zaehler:
+                werte = await self._roh(name, zaehler[name], j, heute)
+                if name == "gas" and gas_m3:
+                    umrechnung = self._gas_umrechnung(k, daten.vertraege, j)
+                    werte = {m: umrechnung(m, x) for m, x in werte.items()}
+            vollstaendig = all((werte.get(m) or 0) > 0 for m in range(1, 13))
+            if j < jahr and not vollstaendig:
+                seed = daten.jahreswerte.get(j, {}).get(name)
+                if seed:
+                    werte = _verteilt(j, float(seed))
+            gemerkt[(name, j)] = werte
+            return werte
+
+        async def hat_daten(name: str, j: int) -> bool:
+            """Verbrauchsdaten (Statistik > 0 oder Seed) für Zähler und Jahr."""
+            return any(w > 0 for w in (await monate(name, j)).values())
+
+        sparten = vertragssparten(k)
+        ergebnis = EnergieErgebnis(jahr=jahr, heute=heute, daten=daten)
+
+        # Laufendes Jahr je Vertragssparte
+        for sparte in sparten:
+            name = SPARTE_ZAEHLER[sparte]
+            akt = await monate(name, jahr)
+            vorjahr = await monate(name, jahr - 1)
+            kosten_prog, kwh_prog = prognose(
+                akt, daten.vertraege, sparte, jahr, jetzt, profil(vorjahr)
+            )
+            ergebnis.sparten[sparte] = SparteErgebnis(
+                vertrag=vertrag_am(daten.vertraege, sparte, heute),
+                kosten_bisher=kosten_zeitraum(akt, daten.vertraege, sparte, jahr, heute),
+                kosten_prognose=kosten_prog,
+                kwh_prognose=kwh_prog,
+            )
+
+        # Jahreswerte (laufendes Jahr nur bis heute)
+        start = await self._startjahr(zaehler, daten, jahr)
+        for j in range(start, jahr + 1):
+            bis = heute if j == jahr else date(j, 12, 31)
+            eintrag: dict[str, Any] = {}
+            for sparte in sparten:
+                name = SPARTE_ZAEHLER[sparte]
+                werte = jahreskosten(
+                    j,
+                    sparte,
+                    await monate(name, j),
+                    daten.vertraege,
+                    daten.ist_werte,
+                    bis=bis,
+                )
+                if werte["quelle"] != "rechnung" and not await hat_daten(name, j):
+                    # Weder Statistik noch Seed: keine Grundpreis-Phantomkosten
+                    werte = {
+                        "kwh": None,
+                        "eur": None,
+                        "effektiv_ct": None,
+                        "quelle": "keine_daten",
+                        "anbieter": werte["anbieter"],
+                    }
+                eintrag[sparte] = werte
+            for name in ("pv", "einspeisung", "netzbezug"):
+                if name in zaehler or daten.jahreswerte.get(j, {}).get(name):
+                    eintrag[name] = round(sum((await monate(name, j)).values()), 2)
+            ergebnis.jahreswerte[j] = eintrag
+
+        for name in zaehler:
+            ergebnis.monate[name] = {}
+            for j in (jahr - 1, jahr):
+                werte = await monate(name, j)
+                ergebnis.monate[name][str(j)] = [
+                    None
+                    if (j == jahr and m > heute.month) or werte.get(m) is None
+                    else round(werte[m], 2)
+                    for m in range(1, 13)
+                ]
+
+        akt_jahr = ergebnis.jahreswerte[jahr]
+        netz = akt_jahr.get("netzbezug", 0.0)
+        einsp = akt_jahr.get("einspeisung", 0.0)
+        pv_kwh = akt_jahr.get("pv", 0.0)
+
+        if hat_pv(k):
+            # Nur Jahre mit PV-Daten; Jahre ohne Daten verfälschen den Jahresertrag
+            pv_jahre = {
+                j: {"pv": w.get("pv", 0.0), "einspeisung": w.get("einspeisung", 0.0)}
+                for j, w in ergebnis.jahreswerte.items()
+                if await hat_daten("pv", j)
+            }
+            ergebnis.pv = {
+                "eigenverbrauchsquote": pv_rechnung.eigenverbrauchsquote(pv_kwh, einsp),
+                "autarkiegrad": pv_rechnung.autarkiegrad(pv_kwh, einsp, netz),
+                "amortisation": pv_rechnung.amortisation(
+                    daten.pv,
+                    pv_jahre,
+                    daten.vertraege,
+                    heute,
+                    daten.ist_werte,
+                ),
+            }
+
+        if hat_wp_zwischenzaehler(k):
+            wp_kwh = sum((await monate("waermepumpe", jahr)).values())
+            gesamt = netz + max(pv_kwh - einsp, 0.0)
+            anteil = min(wp_kwh / gesamt, 1.0) if gesamt > 0 else 0.0
+            ergebnis.wp_anteil = {
+                "eur": round(ergebnis.sparten["strom"].kosten_bisher.eur * anteil, 2),
+                "anteil_prozent": round(anteil * 100, 1),
+            }
+
+        ergebnis.kuendigung = kuendigung_naechste(daten.vertraege, heute)
+        ergebnis.bonus_offen = bonus_offen(daten.vertraege, heute)
+        return ergebnis

@@ -1,0 +1,52 @@
+{
+  "stand": "2026-01-15",
+  "quelle": "erfunden",
+  "paperless_url": "http://paperless.test:8000",
+  "pv_start": "2024-03-01",
+  "stammdaten": {
+    "strom": {"malo_id": "00000000000", "zaehler_historie": [{"zaehler": "Z-1", "kurz": "a", "von": null, "bis": "2024-12-31"}]},
+    "gas": {"malo_id": "11111111111", "zustandszahl": 0.95, "brennwert_kwh_m3": 11.2}
+  },
+  "vertraege": [
+    {"jahr": 2024, "sparte": "strom", "anbieter": "Teststrom AG", "tarif": "Basis", "arbeitspreis_ct": 30.5,
+     "grundpreis_eur_monat": 10.0, "bonus_eur": 50.0, "bonus_details": "", "bonus_ausgezahlt_eur": null,
+     "bonus_ausgezahlt_am": null, "vertragsbeginn": "2024-01-01", "vertragsende": "2024-12-31",
+     "kuendigungsfrist": "4 Wochen", "kuendigung_bis": null, "gekuendigt": false, "annahme_kwh": 3000,
+     "abschlag_eur_monat": 90.0, "zaehler": null, "malo_id": null, "paperless_doc_id": 901},
+    {"jahr": 2025, "sparte": "strom", "anbieter": "Teststrom AG", "tarif": "Basis", "arbeitspreis_ct": 28.0,
+     "grundpreis_eur_monat": 11.0, "bonus_eur": null, "bonus_details": "", "bonus_ausgezahlt_eur": null,
+     "bonus_ausgezahlt_am": null, "vertragsbeginn": "2025-01-01", "vertragsende": "2025-12-31",
+     "kuendigungsfrist": "", "kuendigung_bis": null, "gekuendigt": false, "annahme_kwh": null,
+     "abschlag_eur_monat": null, "zaehler": null, "malo_id": null, "paperless_doc_id": null},
+    {"jahr": 2025, "sparte": "gas", "anbieter": "Testgas GmbH", "tarif": null, "arbeitspreis_ct": 9.9,
+     "grundpreis_eur_monat": 12.5, "bonus_eur": 0, "vertragsbeginn": null, "vertragsende": null,
+     "gekuendigt": false},
+    {"jahr": 2025, "sparte": "waermepumpe", "anbieter": "Testwaerme", "tarif": "WP", "arbeitspreis_ct": 25.0,
+     "grundpreis_eur_monat": null, "vertragsbeginn": "2025-01-01", "vertragsende": "2025-12-31"}
+  ],
+  "ist_werte": [
+    {"jahr": 2024, "sparte": "strom", "verbrauch_kwh": 2800, "kosten_brutto_eur": 1000.0, "bonus_eur": 50.0,
+     "kosten_effektiv_eur": 950.0, "anbieter": "Teststrom AG", "tarif": "Basis", "paperless_doc_ids": [901, 902],
+     "hinweis": ""},
+    {"jahr": 2024, "sparte": "gas", "verbrauch_kwh": 12000, "kosten_brutto_eur": null, "bonus_eur": null,
+     "kosten_effektiv_eur": 1300.0, "anbieter": "Testgas GmbH", "tarif": "", "paperless_doc_ids": null,
+     "hinweis": "geschaetzt"}
+  ],
+  "jahreswerte_ha": {
+    "2024": {"netzbezug": 2800.0, "einspeisung": 3000.0, "pv": 6000.0, "gas": 12000.0},
+    "2025": {"netzbezug": 2700.0, "einspeisung": 3100.0, "pv": 6200.0, "gas": 11000.0}
+  },
+  "profil": {"hinweis": "x", "strom": [1.0], "gas": [1.0]},
+  "pv_anlage": {
+    "inbetriebnahme": "2024-03-01", "leistung_kwp": 9.9, "investition_eur": 15000.0,
+    "gutschriften": [{"betrag_eur": 100.0, "grund": "a", "datum": "2024-05-01", "paperless_doc_id": null},
+                     {"betrag_eur": 50.5, "grund": "b", "datum": "2024-06-01", "paperless_doc_id": 5}],
+    "eeg_verguetung_ct": 8.1,
+    "eeg_abrechnungen": [
+      {"von": "2024-03-01", "bis": "2024-12-31", "einspeisung_kwh": 2500, "verguetung_eur": 200.0,
+       "datum": "2025-02-01", "paperless_doc_id": 7},
+      {"von": "2025-01-01", "bis": "2025-12-31", "einspeisung_kwh": 3000, "verguetung_eur": 240.0,
+       "datum": "2026-02-01", "paperless_doc_id": null}
+    ]
+  }
+}

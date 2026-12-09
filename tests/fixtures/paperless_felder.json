@@ -1,0 +1,147 @@
+{
+ "count": 21,
+ "next": null,
+ "results": [
+  {
+   "id": 1,
+   "name": "Energie: Sparte",
+   "data_type": "select",
+   "extra_data": {
+    "select_options": [
+     {
+      "id": "o1",
+      "label": "Strom"
+     },
+     {
+      "id": "o2",
+      "label": "Gas"
+     },
+     {
+      "id": "o3",
+      "label": "PV"
+     }
+    ]
+   }
+  },
+  {
+   "id": 2,
+   "name": "Energie: Anbieter",
+   "data_type": "string",
+   "extra_data": {}
+  },
+  {
+   "id": 3,
+   "name": "Energie: Tarif",
+   "data_type": "string",
+   "extra_data": {}
+  },
+  {
+   "id": 4,
+   "name": "Energie: Gültig ab",
+   "data_type": "string",
+   "extra_data": {}
+  },
+  {
+   "id": 5,
+   "name": "Energie: Gültig bis",
+   "data_type": "string",
+   "extra_data": {}
+  },
+  {
+   "id": 6,
+   "name": "Energie: Arbeitspreis ct/kWh",
+   "data_type": "string",
+   "extra_data": {}
+  },
+  {
+   "id": 7,
+   "name": "Energie: Grundpreis €/Monat",
+   "data_type": "string",
+   "extra_data": {}
+  },
+  {
+   "id": 8,
+   "name": "Energie: Abschlag €/Monat",
+   "data_type": "string",
+   "extra_data": {}
+  },
+  {
+   "id": 9,
+   "name": "Energie: Bonus €",
+   "data_type": "string",
+   "extra_data": {}
+  },
+  {
+   "id": 10,
+   "name": "Energie: Verbrauch kWh",
+   "data_type": "string",
+   "extra_data": {}
+  },
+  {
+   "id": 11,
+   "name": "Energie: Kündigungsfrist",
+   "data_type": "string",
+   "extra_data": {}
+  },
+  {
+   "id": 12,
+   "name": "Energie: Kündigen bis",
+   "data_type": "string",
+   "extra_data": {}
+  },
+  {
+   "id": 13,
+   "name": "Energie: Gekündigt",
+   "data_type": "string",
+   "extra_data": {}
+  },
+  {
+   "id": 14,
+   "name": "Energie: Bonus ausgezahlt €",
+   "data_type": "string",
+   "extra_data": {}
+  },
+  {
+   "id": 15,
+   "name": "Energie: Bonus ausgezahlt am",
+   "data_type": "string",
+   "extra_data": {}
+  },
+  {
+   "id": 16,
+   "name": "Energie: Kosten vor Bonus €",
+   "data_type": "string",
+   "extra_data": {}
+  },
+  {
+   "id": 17,
+   "name": "Energie: Kosten effektiv €",
+   "data_type": "string",
+   "extra_data": {}
+  },
+  {
+   "id": 18,
+   "name": "Energie: MaLo-ID",
+   "data_type": "string",
+   "extra_data": {}
+  },
+  {
+   "id": 19,
+   "name": "Energie: Zählernummer",
+   "data_type": "string",
+   "extra_data": {}
+  },
+  {
+   "id": 20,
+   "name": "Energie: Vergütung €",
+   "data_type": "string",
+   "extra_data": {}
+  },
+  {
+   "id": 99,
+   "name": "Anderes Feld",
+   "data_type": "string",
+   "extra_data": {}
+  }
+ ]
+}

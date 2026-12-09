@@ -1,0 +1,138 @@
+# Energie-Auswertung
+
+Home-Assistant-Integration für Energiekosten und Verbrauch: Verträge und Tarife für Strom, Wärmepumpe und Gas (dazu PV-Anlage), Kosten pro Jahr, Effektivpreis, Kündigungsfristen, Bonus und ein fertiges Dashboard. Optional mit Paperless-ngx als Quelle für Tarifdokumente.
+
+> **Beta.** Die Integration ist in Entwicklung (Versionen `0.x.y`) und steht nicht im Katalog. Sie wird per Link installiert. Datenmodell und Oberfläche können sich noch ändern. Fehler bitte melden (siehe unten).
+
+## Was sie kann
+
+- Kosten Jahr bisher, Prognose und Effektivpreis je Sparte aus der Langzeitstatistik deiner Zähler
+- Mehrere Verträge pro Jahr und Sparte (Preisanpassung, Anbieterwechsel), Kosten monatlich und tagesanteilig
+- Sensoren für das HA-Energie-Dashboard (Vertrag aktuell, Preis aktuell)
+- Kündigungsfristen, offene Boni, Jahreswerte auch für vergangene Jahre
+- PV: Eigenverbrauchsquote, Autarkiegrad, Amortisation
+- Zeitstrahl-Karte, Eingabe-Formulare und Dashboard-Strategie sind enthalten
+- Paperless-ngx optional: tägliche Übernahme der Tarife aus Dokumenten mit eigenen Feldern
+
+## Voraussetzungen
+
+- Home Assistant **2026.12** oder neuer
+- Marketplace (HACS) mit den Frontend-Karten **ApexCharts-Card** (`apexcharts-card`) und **Mushroom**, beide als Dashboard-Ressource eingebunden. Fehlen sie, zeigt die Integration unter Einstellungen → Reparaturen den Hinweis „Dashboard-Karten fehlen“.
+- Zähler mit **Langzeitstatistik**: Der Sensor braucht `state_class` `total` oder `total_increasing` und eine Energie- (kWh, Wh, MWh) oder Gas-Einheit (m³, kWh). Ohne Statistik lässt er sich im Assistenten nicht wählen.
+- Optional: Paperless-ngx mit API-Token
+
+<!-- ha-marketplace:exclude-start -->
+## Installation
+
+1. In Home Assistant: **Einstellungen → Marketplace** öffnen.
+2. Oben rechts das Menü (drei Punkte) → **Aus Link hinzufügen**.
+3. Die Repo-URL `https://github.com/slgfire/ha-energie-auswertung` eintragen und Typ **Integration** wählen.
+4. „Energie-Auswertung“ herunterladen und Home Assistant neu starten.
+<!-- ha-marketplace:exclude-end -->
+
+## Einrichtung
+
+1. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Energie-Auswertung.**
+2. **Sparten:** Strom ist immer dabei. Dazu PV, Wärmepumpe und Gas nach Bedarf wählen.
+3. **Strom:** Netzbezug-Zähler, optional Einspeise-Zähler.
+4. **PV** (falls gewählt): Erzeugungszähler. Inbetriebnahme, Investition, bisherige Gutschriften und EEG-Vergütung sind optional und später ergänzbar.
+5. **Wärmepumpe** (falls gewählt): Zähler und Art (eigener Zähler oder Zwischenzähler).
+6. **Gas** (falls gewählt): Gaszähler, Brennwert und Zustandszahl für die Umrechnung von m³ in kWh. Die Einheit wird aus der Statistik erkannt.
+7. **Paperless** (optional): URL und API-Token. Die Verbindung wird geprüft.
+
+Alles lässt sich später unter **Konfigurieren** ändern. Ein leeres Token-Feld lässt das gespeicherte Token unverändert. Es gibt nur eine Instanz.
+
+## Dashboard anlegen
+
+Die Integration liefert die Dashboard-Strategie `custom:energie-auswertung` mit.
+
+1. **Einstellungen → Dashboards → Dashboard hinzufügen.** Steht dort „Energie-Auswertung“ in der Liste, wählen, fertig.
+2. Sonst: **Neues Dashboard von Grund auf** anlegen, öffnen, oben rechts Stift → Menü → **Rohkonfigurationseditor** und den Inhalt ersetzen durch:
+
+   ```yaml
+   strategy:
+     type: custom:energie-auswertung
+   ```
+
+3. Speichern. Das Dashboard erzeugt sich nun selbst aus deinen Sparten.
+4. Um es zu verändern: **Bearbeiten → Übernehmen** („Take control“). Danach ist es ein normales Dashboard, das sich nicht mehr automatisch anpasst.
+
+## Formulare
+
+Verträge, Ist-Werte und Boni trägst du über **Aktionen** ein. Im Dashboard stehen dafür Knöpfe mit der `energie-eingabe-card`, die das Formular der jeweiligen Aktion zeigt. Dieselben Aktionen funktionieren in Automationen, Skripten und unter Entwicklerwerkzeuge → Aktionen:
+
+| Aktion | Zweck |
+| --- | --- |
+| `energie_auswertung.vertrag_eintragen` | Vertrag anlegen oder ergänzen (Sparte und Gültig ab finden ihn, leer = zuletzt gültiger im Jahr) |
+| `energie_auswertung.ist_wert_eintragen` | Schlussrechnung pro Jahr und Sparte (Verbrauch kWh und Kosten sind Pflicht) |
+| `energie_auswertung.bonus_erhalten` | Ausgezahlten Bonus eintragen |
+| `energie_auswertung.vertrag_gekuendigt` | Kündigung vermerken |
+| `energie_auswertung.vertrag_loeschen` | Vertrag entfernen |
+| `energie_auswertung.paperless_sync` | Tarife jetzt aus Paperless laden |
+| `energie_auswertung.paperless_felder_anlegen` | Benutzerdefinierte Felder in Paperless anlegen |
+| `energie_auswertung.tarife_json_importieren` | Einmaliger Import (siehe unten) |
+
+Verträge und Ist-Werte liegen im internen Speicher der Integration (`.storage`), nicht in einer Datei im Config-Ordner.
+
+### Import aus dem alten YAML-Paket
+
+Nur relevant, wenn du von dem früheren Paket mit `tarife.json` kommst: `energie_auswertung.tarife_json_importieren` liest die Datei einmalig (Standardpfad `/config/packages/energie/tarife.json`, anderer Pfad als Feld angebbar). Erlaubt sind nur Pfade im Config-Ordner oder in `allowlist_external_dirs`; die Aktion ist Administratoren vorbehalten. Vorhandenes wird nicht überschrieben, die Datei wird nie verändert. Datensätze mit unlesbaren Zahlen oder Daten werden übersprungen und gezählt.
+
+## Paperless-ngx (optional)
+
+Statt Verträge von Hand einzutragen, kannst du Tarifdokumente in Paperless pflegen. Die Integration liest sie einmal täglich und auf Knopfdruck (`paperless_sync`).
+
+1. In den Optionen URL und API-Token hinterlegen.
+2. Aktion **Paperless-Felder anlegen** (`paperless_felder_anlegen`) ausführen. Sie legt die Felder an und ergänzt fehlende Optionen der Sparte.
+3. An den Dokumenten die Felder ausfüllen.
+
+Alle Felder tragen das Präfix **`Energie: `** (z. B. `Energie: Anbieter`):
+
+| Feld | Typ | Bedeutung |
+| --- | --- | --- |
+| Sparte | Auswahl | Strom, Gas, PV, Wärmepumpe |
+| Anbieter, Tarif | Text | Versorger und Tarifname |
+| Gültig ab, Gültig bis | Datum | Vertragslaufzeit |
+| Arbeitspreis ct/kWh | Zahl | Preis je kWh |
+| Grundpreis €/Monat | Zahl | Monatlicher Grundpreis |
+| Abschlag €/Monat | Zahl | Monatlicher Abschlag |
+| Bonus € | Zahl | Zugesagter Bonus |
+| Verbrauch kWh | Ganzzahl | Angenommener (Vertrag) bzw. tatsächlicher Verbrauch (Rechnung) |
+| Kündigungsfrist | Text | z. B. „4 Wochen“ |
+| Kündigen bis | Datum | Spätester Kündigungstermin |
+| Gekündigt | Ja/Nein | Kündigung ist raus |
+| Bonus ausgezahlt €, Bonus ausgezahlt am | Zahl, Datum | Erhaltener Bonus |
+| Kosten vor Bonus €, Kosten effektiv € | Zahl | Werte der Schlussrechnung |
+| MaLo-ID, Zählernummer | Text | Identifikation (wird in Diagnosen geschwärzt) |
+| Vergütung € | Zahl | EEG-Vergütung (PV-Abrechnung) |
+
+Welche Felder Pflicht sind, hängt von der Art des Dokuments ab:
+
+| Dokumentart | Erkannt an | Pflichtfelder |
+| --- | --- | --- |
+| Vertrag | weder Kosten-Feld noch Sparte PV | Sparte, Gültig ab, Gültig bis, Arbeitspreis ct/kWh, Grundpreis €/Monat |
+| Abrechnung (Schlussrechnung) | Kosten effektiv € oder Kosten vor Bonus € ausgefüllt | Sparte, Gültig bis, Verbrauch kWh, Kosten effektiv € **oder** Kosten vor Bonus € |
+| EEG-Abrechnung | Sparte PV | Sparte (PV), Gültig bis, Verbrauch kWh (eingespeist), Vergütung € |
+
+Dokumente, bei denen ein Pflichtfeld fehlt oder ein Wert ungültig ist, werden beim Sync übersprungen. Sie stehen mit ID, Titel und fehlenden Feldern im Attribut `unvollstaendig` des Sensors **Paperless-Sync** (Entwicklerwerkzeuge → Zustände). Der Zustand dieses Sensors ist der Zeitpunkt des letzten erfolgreichen Syncs; die Attribute `ok` und `fehler` zeigen, ob der letzte Lauf geklappt hat.
+
+Wird ein Dokument in Paperless gelöscht oder seine Energie-Felder geleert, löst der nächste Sync die Verknüpfung; der Datensatz bleibt im internen Speicher und ist danach von Hand änderbar.
+
+**Regel „Paperless gewinnt“:** Hat ein Vertrag ein Paperless-Dokument, ist Paperless maßgeblich. Handeingaben an einem solchen Vertrag werden dorthin zurückgeschrieben, damit der nächste Sync sie nicht überschreibt. Aus Paperless stammende Werte lassen sich nicht im internen Speicher ändern. Ohne Dokument gilt der interne Speicher. Ist Paperless nicht (mehr) konfiguriert, werden Änderungen nur lokal gespeichert. Schlägt der Abruf fehl, bleiben die gespeicherten Daten unverändert und eine Reparatur-Meldung erscheint.
+
+Der Token liegt im Config Entry und wird nie geloggt. In Diagnose-Downloads sind Token, URL, MaLo-ID und Zählernummer geschwärzt.
+
+## Was nicht unterstützt wird
+
+- Öl (Lieferungen statt Vertrag), Fernwärme, Holz/Pellets
+- Dynamische Tarife (Tibber o. ä.), HT/NT-Zähler, Wasser
+- Mehrere Zähler pro Sparte (z. B. zwei Gaszähler)
+- Oberfläche in anderen Sprachen als Deutsch
+
+## Fehler melden
+
+Bitte als Issue auf <https://github.com/slgfire/ha-energie-auswertung/issues>, mit Home-Assistant-Version, Integrationsversion und relevanten Log-Zeilen. Diagnose-Download über das Geräte-&-Dienste-Menü der Integration anhängen. Er enthält keine Tokens oder Zählernummern. Bitte trotzdem kurz prüfen, bevor du ihn öffentlich postest.
+
+## Lizenz
+
+MIT

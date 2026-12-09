@@ -1,0 +1,489 @@
+{
+  "title": "Energy evaluation",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Utilities",
+        "description": "Which utilities do you want to track? Electricity is always included.",
+        "data": {
+          "sparten": "Utilities"
+        }
+      },
+      "strom": {
+        "title": "Electricity",
+        "data": {
+          "netzbezug": "Grid import meter",
+          "einspeisung": "Grid export meter (optional)"
+        }
+      },
+      "pv": {
+        "title": "PV",
+        "description": "Plant details are optional.",
+        "data": {
+          "pv": "PV production meter",
+          "inbetriebnahme": "Commissioning date",
+          "investition_eur": "Investment (EUR)",
+          "gutschriften_eur": "Credits so far (EUR)",
+          "eeg_verguetung_ct": "Feed-in tariff (ct/kWh)"
+        }
+      },
+      "waermepumpe": {
+        "title": "Heat pump",
+        "data": {
+          "wp": "Heat pump meter",
+          "wp_art": "Meter type"
+        }
+      },
+      "gas": {
+        "title": "Gas",
+        "description": "The unit is detected from the statistics. Calorific value and Z-factor convert m³ to kWh.",
+        "data": {
+          "gas": "Gas meter",
+          "brennwert": "Calorific value (kWh/m³)",
+          "zustandszahl": "Z-factor"
+        }
+      },
+      "paperless": {
+        "title": "Paperless",
+        "description": "Optional. An empty token field keeps the stored token.",
+        "data": {
+          "paperless_verbinden": "Connect Paperless",
+          "paperless_url": "URL",
+          "paperless_token": "API-Token"
+        }
+      }
+    },
+    "error": {
+      "keine_statistik": "This meter has no long-term statistics. The sensor needs state_class total or total_increasing.",
+      "cannot_connect": "Cannot connect to Paperless.",
+      "invalid_auth": "Invalid or missing token.",
+      "token_erforderlich": "The Paperless URL changed: please enter the token again."
+    },
+    "abort": {
+      "single_instance_allowed": "Only one instance is allowed."
+    }
+  },
+  "options": {
+    "step": {
+      "user": {
+        "title": "Utilities",
+        "description": "Which utilities do you want to track? Electricity is always included.",
+        "data": {
+          "sparten": "Utilities"
+        }
+      },
+      "strom": {
+        "title": "Electricity",
+        "data": {
+          "netzbezug": "Grid import meter",
+          "einspeisung": "Grid export meter (optional)"
+        }
+      },
+      "pv": {
+        "title": "PV",
+        "description": "Plant details are optional.",
+        "data": {
+          "pv": "PV production meter",
+          "inbetriebnahme": "Commissioning date",
+          "investition_eur": "Investment (EUR)",
+          "gutschriften_eur": "Credits so far (EUR)",
+          "eeg_verguetung_ct": "Feed-in tariff (ct/kWh)"
+        }
+      },
+      "waermepumpe": {
+        "title": "Heat pump",
+        "data": {
+          "wp": "Heat pump meter",
+          "wp_art": "Meter type"
+        }
+      },
+      "gas": {
+        "title": "Gas",
+        "description": "The unit is detected from the statistics. Calorific value and Z-factor convert m³ to kWh.",
+        "data": {
+          "gas": "Gas meter",
+          "brennwert": "Calorific value (kWh/m³)",
+          "zustandszahl": "Z-factor"
+        }
+      },
+      "paperless": {
+        "title": "Paperless",
+        "description": "Optional. An empty token field keeps the stored token.",
+        "data": {
+          "paperless_verbinden": "Connect Paperless",
+          "paperless_url": "URL",
+          "paperless_token": "API-Token"
+        }
+      }
+    },
+    "error": {
+      "keine_statistik": "This meter has no long-term statistics. The sensor needs state_class total or total_increasing.",
+      "cannot_connect": "Cannot connect to Paperless.",
+      "invalid_auth": "Invalid or missing token.",
+      "token_erforderlich": "The Paperless URL changed: please enter the token again."
+    }
+  },
+  "selector": {
+    "sparten": {
+      "options": {
+        "strom": "Electricity",
+        "pv": "PV",
+        "waermepumpe": "Heat pump",
+        "gas": "Gas"
+      }
+    },
+    "wp_art": {
+      "options": {
+        "eigener_zaehler": "Dedicated meter",
+        "zwischenzaehler": "Sub-meter"
+      }
+    },
+    "sparte": {
+      "options": {
+        "strom": "Electricity",
+        "waermepumpe": "Heat pump",
+        "gas": "Gas"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "strom_vertrag_aktuell": {
+        "name": "Electricity current contract"
+      },
+      "strom_preis_aktuell": {
+        "name": "Electricity current price"
+      },
+      "strom_kosten_jahr_bisher": {
+        "name": "Electricity costs year to date"
+      },
+      "strom_kosten_jahr_prognose": {
+        "name": "Electricity costs year forecast"
+      },
+      "strom_effektivpreis_jahr": {
+        "name": "Electricity effective price year"
+      },
+      "waermepumpe_vertrag_aktuell": {
+        "name": "Heat pump current contract"
+      },
+      "waermepumpe_preis_aktuell": {
+        "name": "Heat pump current price"
+      },
+      "waermepumpe_kosten_jahr_bisher": {
+        "name": "Heat pump costs year to date"
+      },
+      "waermepumpe_kosten_jahr_prognose": {
+        "name": "Heat pump costs year forecast"
+      },
+      "waermepumpe_effektivpreis_jahr": {
+        "name": "Heat pump effective price year"
+      },
+      "gas_vertrag_aktuell": {
+        "name": "Gas current contract"
+      },
+      "gas_preis_aktuell": {
+        "name": "Gas current price"
+      },
+      "gas_kosten_jahr_bisher": {
+        "name": "Gas costs year to date"
+      },
+      "gas_kosten_jahr_prognose": {
+        "name": "Gas costs year forecast"
+      },
+      "gas_effektivpreis_jahr": {
+        "name": "Gas effective price year"
+      },
+      "kuendigung_naechste": {
+        "name": "Next cancellation"
+      },
+      "bonus_offen": {
+        "name": "Open bonus"
+      },
+      "vertraege": {
+        "name": "Contracts"
+      },
+      "jahreswerte": {
+        "name": "Yearly values"
+      },
+      "pv_eigenverbrauchsquote_jahr": {
+        "name": "PV self-consumption year"
+      },
+      "pv_autarkiegrad_jahr": {
+        "name": "PV self-sufficiency year"
+      },
+      "pv_amortisation": {
+        "name": "PV payback"
+      },
+      "waermepumpe_anteil_stromkosten": {
+        "name": "Heat pump share of electricity costs"
+      },
+      "paperless_sync": {
+        "name": "Paperless sync"
+      }
+    }
+  },
+  "issues": {
+    "paperless_fehler": {
+      "title": "Paperless sync failed",
+      "description": "Fetching from Paperless failed ({fehler}). Please check the URL and API token in the options. Stored data is unchanged."
+    },
+    "karten_fehlen": {
+      "title": "Dashboard cards missing",
+      "description": "Required frontend cards are missing: {fehlend}. Please install them via the marketplace (HACS) and add them as resources."
+    }
+  },
+  "exceptions": {
+    "kein_eintrag": {
+      "message": "Energy evaluation is not set up."
+    },
+    "keine_werte": {
+      "message": "No values given, nothing changed."
+    },
+    "pflichtfeld_neu": {
+      "message": "New contract {name}: {fehlend} missing."
+    },
+    "beginn_passt_nicht": {
+      "message": "Start {beginn} does not match year {jahr}."
+    },
+    "ist_aus_paperless": {
+      "message": "{name} comes from Paperless (document {dokumente}); change it there."
+    },
+    "ist_pflicht": {
+      "message": "Consumption (kWh) and costs are required."
+    },
+    "vertrag_nicht_gefunden": {
+      "message": "No contract {name} found."
+    },
+    "loeschen_paperless": {
+      "message": "Contract {name} comes from Paperless document {dokument}. Clear the fields in Paperless, otherwise the sync recreates it."
+    },
+    "zahl_ungueltig": {
+      "message": "Invalid number: {wert}"
+    },
+    "datum_ungueltig": {
+      "message": "Invalid date: {wert}"
+    },
+    "paperless_nicht_konfiguriert": {
+      "message": "Paperless is not configured."
+    },
+    "paperless_fehlgeschlagen": {
+      "message": "Paperless request failed ({fehler})."
+    },
+    "datei_fehlt": {
+      "message": "File not found: {pfad}"
+    },
+    "import_fehlerhaft": {
+      "message": "Import from {pfad} failed ({fehler})."
+    },
+    "ende_vor_beginn": {
+      "message": "Contract end {ende} is before contract start {beginn}."
+    },
+    "pfad_nicht_erlaubt": {
+      "message": "Path {pfad} is not allowed (only inside the config folder or allowlist_external_dirs)."
+    }
+  },
+  "services": {
+    "vertrag_eintragen": {
+      "name": "Vertrag eintragen",
+      "description": "Vertrag anlegen oder einzelne Werte ergänzen. Leere Felder ändern nichts.",
+      "fields": {
+        "jahr": {
+          "name": "Jahr",
+          "description": "Jahr"
+        },
+        "sparte": {
+          "name": "Sparte",
+          "description": "Sparte"
+        },
+        "gueltig_ab": {
+          "name": "Gültig ab (Vertrag wählen)",
+          "description": "Gültig ab (Vertrag wählen)"
+        },
+        "anbieter": {
+          "name": "Anbieter",
+          "description": "Anbieter"
+        },
+        "tarif": {
+          "name": "Tarif",
+          "description": "Tarif"
+        },
+        "beginn": {
+          "name": "Vertragsbeginn",
+          "description": "Vertragsbeginn"
+        },
+        "ende": {
+          "name": "Vertragsende",
+          "description": "Vertragsende"
+        },
+        "arbeitspreis_ct": {
+          "name": "Arbeitspreis",
+          "description": "Arbeitspreis"
+        },
+        "grundpreis_eur_monat": {
+          "name": "Grundpreis",
+          "description": "Grundpreis"
+        },
+        "abschlag_eur_monat": {
+          "name": "Abschlag",
+          "description": "Abschlag"
+        },
+        "bonus_eur": {
+          "name": "Bonus",
+          "description": "Bonus"
+        },
+        "annahme_kwh": {
+          "name": "Angenommener Verbrauch",
+          "description": "Angenommener Verbrauch"
+        },
+        "kuendigungsfrist": {
+          "name": "Kündigungsfrist",
+          "description": "Kündigungsfrist"
+        },
+        "kuendigung_bis": {
+          "name": "Kündigen bis",
+          "description": "Kündigen bis"
+        },
+        "zaehler": {
+          "name": "Zählernummer",
+          "description": "Zählernummer"
+        },
+        "malo_id": {
+          "name": "MaLo-ID",
+          "description": "MaLo-ID"
+        },
+        "brennwert": {
+          "name": "Brennwert (nur Gas)",
+          "description": "Brennwert (nur Gas)"
+        },
+        "zustandszahl": {
+          "name": "Zustandszahl (nur Gas)",
+          "description": "Zustandszahl (nur Gas)"
+        }
+      }
+    },
+    "ist_wert_eintragen": {
+      "name": "Ist-Wert eintragen",
+      "description": "Abgerechnetes Jahr per Hand erfassen (nur ohne Paperless-Abrechnung).",
+      "fields": {
+        "jahr": {
+          "name": "Jahr",
+          "description": "Jahr"
+        },
+        "sparte": {
+          "name": "Sparte",
+          "description": "Sparte"
+        },
+        "verbrauch_kwh": {
+          "name": "Verbrauch",
+          "description": "Verbrauch"
+        },
+        "kosten_vor_bonus": {
+          "name": "Kosten vor Bonus",
+          "description": "Kosten vor Bonus"
+        },
+        "bonus": {
+          "name": "Bonus",
+          "description": "Bonus"
+        },
+        "kosten_effektiv": {
+          "name": "Kosten effektiv",
+          "description": "Kosten effektiv"
+        },
+        "anbieter": {
+          "name": "Anbieter",
+          "description": "Anbieter"
+        },
+        "hinweis": {
+          "name": "Hinweis",
+          "description": "Hinweis"
+        }
+      }
+    },
+    "bonus_erhalten": {
+      "name": "Bonus erhalten",
+      "description": "Bonus eines Vertrags als ausgezahlt markieren.",
+      "fields": {
+        "jahr": {
+          "name": "Jahr",
+          "description": "Jahr"
+        },
+        "sparte": {
+          "name": "Sparte",
+          "description": "Sparte"
+        },
+        "gueltig_ab": {
+          "name": "Gültig ab (Vertrag wählen)",
+          "description": "Gültig ab (Vertrag wählen)"
+        },
+        "betrag": {
+          "name": "Betrag (leer = Vertragsbonus)",
+          "description": "Betrag (leer = Vertragsbonus)"
+        },
+        "datum": {
+          "name": "Datum",
+          "description": "Datum"
+        }
+      }
+    },
+    "vertrag_gekuendigt": {
+      "name": "Vertrag gekündigt",
+      "description": "Vertrag als gekündigt markieren oder zurücknehmen.",
+      "fields": {
+        "jahr": {
+          "name": "Jahr",
+          "description": "Jahr"
+        },
+        "sparte": {
+          "name": "Sparte",
+          "description": "Sparte"
+        },
+        "gueltig_ab": {
+          "name": "Gültig ab (Vertrag wählen)",
+          "description": "Gültig ab (Vertrag wählen)"
+        },
+        "gekuendigt": {
+          "name": "Gekündigt",
+          "description": "Gekündigt"
+        }
+      }
+    },
+    "vertrag_loeschen": {
+      "name": "Vertrag löschen",
+      "description": "Per Hand angelegten Vertrag löschen.",
+      "fields": {
+        "jahr": {
+          "name": "Jahr",
+          "description": "Jahr"
+        },
+        "sparte": {
+          "name": "Sparte",
+          "description": "Sparte"
+        },
+        "gueltig_ab": {
+          "name": "Gültig ab (Vertrag wählen)",
+          "description": "Gültig ab (Vertrag wählen)"
+        }
+      }
+    },
+    "paperless_sync": {
+      "name": "Paperless synchronisieren",
+      "description": "Verträge und Abrechnungen aus Paperless übernehmen.",
+      "fields": {}
+    },
+    "paperless_felder_anlegen": {
+      "name": "Paperless-Felder anlegen",
+      "description": "Fehlende Energie-Felder in Paperless anlegen.",
+      "fields": {}
+    },
+    "tarife_json_importieren": {
+      "name": "tarife.json importieren",
+      "description": "Einmaliger Import der alten tarife.json (Datei wird nur gelesen).",
+      "fields": {
+        "pfad": {
+          "name": "Pfad",
+          "description": "Pfad"
+        }
+      }
+    }
+  }
+}

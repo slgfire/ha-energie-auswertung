@@ -1,0 +1,252 @@
+vertrag_eintragen:
+  fields:
+    jahr:
+      required: true
+      selector:
+        number:
+          mode: box
+          min: 2000
+          max: 2100
+          step: 1
+    sparte:
+      required: true
+      selector:
+        select:
+          options:
+          - strom
+          - waermepumpe
+          - gas
+          translation_key: sparte
+          mode: dropdown
+    gueltig_ab:
+      selector:
+        date: {}
+    anbieter:
+      selector:
+        text: {}
+    tarif:
+      selector:
+        text: {}
+    beginn:
+      selector:
+        date: {}
+    ende:
+      selector:
+        date: {}
+    arbeitspreis_ct:
+      selector:
+        number:
+          mode: box
+          step: 0.01
+          min: 0
+          max: 10000000
+          unit_of_measurement: ct/kWh
+    grundpreis_eur_monat:
+      selector:
+        number:
+          mode: box
+          step: 0.01
+          min: 0
+          max: 10000000
+          unit_of_measurement: €/Monat
+    abschlag_eur_monat:
+      selector:
+        number:
+          mode: box
+          step: 0.01
+          min: 0
+          max: 10000000
+          unit_of_measurement: €/Monat
+    bonus_eur:
+      selector:
+        number:
+          mode: box
+          step: 0.01
+          min: 0
+          max: 10000000
+          unit_of_measurement: €
+    annahme_kwh:
+      selector:
+        number:
+          mode: box
+          step: 1
+          min: 0
+          max: 10000000
+          unit_of_measurement: kWh
+    kuendigungsfrist:
+      selector:
+        text: {}
+    kuendigung_bis:
+      selector:
+        date: {}
+    zaehler:
+      selector:
+        text: {}
+    malo_id:
+      selector:
+        text: {}
+    brennwert:
+      selector:
+        number:
+          mode: box
+          step: 0.001
+          min: 0
+          max: 10000000
+          unit_of_measurement: kWh/m³
+    zustandszahl:
+      selector:
+        number:
+          mode: box
+          step: 0.001
+          min: 0
+          max: 10000000
+ist_wert_eintragen:
+  fields:
+    jahr:
+      required: true
+      selector:
+        number:
+          mode: box
+          min: 2000
+          max: 2100
+          step: 1
+    sparte:
+      required: true
+      selector:
+        select:
+          options:
+          - strom
+          - waermepumpe
+          - gas
+          translation_key: sparte
+          mode: dropdown
+    verbrauch_kwh:
+      selector:
+        number:
+          mode: box
+          step: 1
+          min: 0
+          max: 10000000
+          unit_of_measurement: kWh
+    kosten_vor_bonus:
+      selector:
+        number:
+          mode: box
+          step: 0.01
+          min: 0
+          max: 10000000
+          unit_of_measurement: €
+    bonus:
+      selector:
+        number:
+          mode: box
+          step: 0.01
+          min: 0
+          max: 10000000
+          unit_of_measurement: €
+    kosten_effektiv:
+      selector:
+        number:
+          mode: box
+          step: 0.01
+          min: 0
+          max: 10000000
+          unit_of_measurement: €
+    anbieter:
+      selector:
+        text: {}
+    hinweis:
+      selector:
+        text: {}
+bonus_erhalten:
+  fields:
+    jahr:
+      required: true
+      selector:
+        number:
+          mode: box
+          min: 2000
+          max: 2100
+          step: 1
+    sparte:
+      required: true
+      selector:
+        select:
+          options:
+          - strom
+          - waermepumpe
+          - gas
+          translation_key: sparte
+          mode: dropdown
+    gueltig_ab:
+      selector:
+        date: {}
+    betrag:
+      selector:
+        number:
+          mode: box
+          step: 0.01
+          min: 0
+          max: 10000000
+          unit_of_measurement: €
+    datum:
+      selector:
+        date: {}
+vertrag_gekuendigt:
+  fields:
+    jahr:
+      required: true
+      selector:
+        number:
+          mode: box
+          min: 2000
+          max: 2100
+          step: 1
+    sparte:
+      required: true
+      selector:
+        select:
+          options:
+          - strom
+          - waermepumpe
+          - gas
+          translation_key: sparte
+          mode: dropdown
+    gueltig_ab:
+      selector:
+        date: {}
+    gekuendigt:
+      selector:
+        boolean: {}
+      default: true
+vertrag_loeschen:
+  fields:
+    jahr:
+      required: true
+      selector:
+        number:
+          mode: box
+          min: 2000
+          max: 2100
+          step: 1
+    sparte:
+      required: true
+      selector:
+        select:
+          options:
+          - strom
+          - waermepumpe
+          - gas
+          translation_key: sparte
+          mode: dropdown
+    gueltig_ab:
+      selector:
+        date: {}
+paperless_sync: {}
+paperless_felder_anlegen: {}
+tarife_json_importieren:
+  fields:
+    pfad:
+      selector:
+        text: {}
+      default: /config/packages/energie/tarife.json
