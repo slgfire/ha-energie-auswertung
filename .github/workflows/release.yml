@@ -1,0 +1,28 @@
+name: Release prüfen
+
+on:
+  release:
+    types: [published, edited]
+
+jobs:
+  version:
+    name: Version Tag = manifest.json
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - name: Versionen vergleichen
+        run: |
+          tag="${{ github.event.release.tag_name }}"
+          manifest=$(python3 -c "import json;print(json.load(open('custom_components/energie_auswertung/manifest.json'))['version'])")
+          echo "Tag: $tag – manifest.json: $manifest"
+          if [ "${tag#v}" != "$manifest" ]; then
+            echo "::error::Release-Tag $tag passt nicht zur Version $manifest in manifest.json"
+            exit 1
+          fi
+      - name: Keine Vorabversion
+        if: github.event.release.prerelease
+        run: |
+          echo "::error::Vorabversionen ignoriert der Marketplace (ohne Beta-Option). Bitte als normales Release veröffentlichen."
+          exit 1

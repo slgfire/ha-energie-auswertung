@@ -1,0 +1,53 @@
+name: Fehler melden
+description: Etwas funktioniert nicht wie erwartet.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke fürs Melden! Bitte **keine** Zählernummern, MaLo-IDs, Tokens oder Adressen posten.
+        Der Diagnose-Download schwärzt diese Daten bereits.
+  - type: textarea
+    id: was
+    attributes:
+      label: Was ist passiert?
+      description: Was hast du gemacht, was hast du erwartet, was kam stattdessen?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version der Integration
+      description: Einstellungen → Geräte & Dienste → Energie-Auswertung
+      placeholder: "0.1.1"
+    validations:
+      required: true
+  - type: input
+    id: ha
+    attributes:
+      label: Home-Assistant-Version
+      description: Einstellungen → Info
+      placeholder: "2026.12.1"
+    validations:
+      required: true
+  - type: checkboxes
+    id: sparten
+    attributes:
+      label: Eingerichtete Sparten
+      options:
+        - label: Strom
+        - label: PV
+        - label: Wärmepumpe
+        - label: Gas
+        - label: Paperless
+  - type: textarea
+    id: log
+    attributes:
+      label: Log-Zeilen
+      description: Einstellungen → System → Protokolle, nach „energie_auswertung“ filtern.
+      render: text
+  - type: textarea
+    id: diagnose
+    attributes:
+      label: Diagnose
+      description: Geräte & Dienste → Energie-Auswertung → ⋮ → Diagnose herunterladen und die Datei hier hineinziehen.
