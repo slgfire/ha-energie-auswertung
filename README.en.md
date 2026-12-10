@@ -1,0 +1,251 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/slgfire/ha-energie-auswertung/main/custom_components/energie_auswertung/brand/icon@2x.png" alt="Energie-Auswertung" width="128">
+</p>
+
+<h1 align="center">Energie-Auswertung</h1>
+
+<p align="center"><a href="https://github.com/slgfire/ha-energie-auswertung/blob/main/README.md">Deutsch</a> · <b>English</b></p>
+
+Home Assistant integration for energy costs and consumption: contracts and tariffs for electricity, heat pump and gas (plus a PV system), cost per year, effective price, notice deadlines, bonuses and a ready-made dashboard. Paperless-ngx can optionally be used as the source for tariff documents.
+
+> **Beta.** The integration is under development (versions `0.x.y`) and is not in the catalogue. It is installed via link. Data model and UI may still change. Please report bugs (see below).
+>
+> The integration was built for German energy contracts (Arbeitspreis, Grundpreis, Abschlag, Bonus, EEG feed-in tariff). The UI is available in German and English; Paperless field names stay German.
+
+![Overview: cost, price and consumption per year, monthly comparison and PV balance](https://raw.githubusercontent.com/slgfire/ha-energie-auswertung/main/bilder/uebersicht.png)
+
+<sub>Screenshots with made-up demo data (German UI).</sub>
+
+## Features
+
+- Cost of the year so far, forecast and effective price per energy type from the long-term statistics of your meters
+- Several contracts per year and energy type (price change, change of supplier), cost calculated per month and pro rata per day
+- Sensors for the HA energy dashboard (current contract, current price)
+- Notice deadlines, open bonuses, yearly values for past years as well
+- Phone notifications: notice deadline approaching, bonus missing, compare contracts, check instalment
+- Meter check: reports spurious jumps (meter briefly drops to 0) and meters that stop reporting under “Repairs”
+- PV: self-consumption rate, self-sufficiency, payback
+- Timeline card, input forms and dashboard strategy are included
+- Optional Paperless-ngx: daily import of tariffs from documents with custom fields
+
+## Requirements
+
+- Home Assistant **2026.12** or newer
+- Marketplace (HACS) with the frontend cards **ApexCharts-Card** (`apexcharts-card`) and **Mushroom**, both added as dashboard resources. If they are missing, the integration shows “Dashboard cards missing” under Settings → Repairs.
+- Meters with **long-term statistics**: the sensor needs `state_class` `total` or `total_increasing` and an energy (kWh, Wh, MWh) or gas unit (m³, kWh). Without statistics it cannot be selected in the setup.
+- Optional: Paperless-ngx with an API token
+
+<!-- ha-marketplace:exclude-start -->
+## Installation
+
+1. In Home Assistant open **Settings → Marketplace**.
+2. Top right menu (three dots) → **Add from link**.
+3. Enter the repository URL `https://github.com/slgfire/ha-energie-auswertung` and choose type **Integration**.
+4. Download “Energie-Auswertung” and restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
+
+## Setup
+
+1. **Settings → Devices & services → Add integration → Energie-Auswertung.**
+2. **Energy types:** electricity is always included. Add PV, heat pump and gas as needed.
+3. **Electricity:** grid import meter, optionally grid export meter.
+4. **PV** (if selected): generation meter. Commissioning date, investment, credits received so far and feed-in tariff are optional and can be added later.
+5. **Heat pump** (if selected): meter and type (own meter or sub-meter).
+6. **Gas** (if selected): gas meter, calorific value and correction factor (Zustandszahl) for converting m³ to kWh. The unit is detected from the statistics.
+7. **Paperless** (optional): URL and API token. The connection is checked.
+8. **Notifications** (optional): one or more devices, e.g. `mobile_app_my_phone` from the Home Assistant app. This step only appears if notify services exist.
+
+### Notifications
+
+Every morning at 9 am the integration checks whether a reminder is due and sends it to the selected devices. Which reminders you get is selected in the **Notifications** step:
+
+| Reminder | When |
+|---|---|
+| Notice deadline approaching | 6 weeks and 7 days before the notice deadline of every contract not yet cancelled |
+| Look for a new contract / compare contracts | either **X weeks before the notice deadline** (per contract, default 8 weeks) or on a **fixed day of the year** |
+| Bonus still missing | on the 1st of every month while a due bonus has not been marked as paid out |
+| Check instalment | on the 15th (March to December) if the yearly projection of an energy type deviates more than 10 % from the estimate in the contract |
+
+The texts follow the Home Assistant language (German or English). No automations of your own are needed. If you want other times, select no device and build automations on the sensors (e.g. attribute `tage` of “Next cancellation”).
+
+## Add the dashboard
+
+The integration ships the dashboard strategy `custom:energie-auswertung`.
+
+1. **Settings → Dashboards → Add dashboard.** If “Energie-Auswertung” is listed, pick it, done.
+2. Otherwise create a **New dashboard from scratch**, open it, top right pencil → menu → **Raw configuration editor** and replace the content with:
+
+   ```yaml
+   strategy:
+     type: custom:energie-auswertung
+   ```
+
+3. Save. The dashboard now builds itself from your energy types, in your Home Assistant language.
+4. To change it: **Edit → Take control**. After that it is a normal dashboard that no longer adapts automatically.
+
+## Forms
+
+Contracts, actual values and bonuses are entered via **actions**. The dashboard has buttons for this (`energie-eingabe-card`) that show the form of the respective action. The same actions work in automations, scripts and under Developer tools → Actions:
+
+| Action | Purpose |
+| --- | --- |
+| `energie_auswertung.vertrag_eintragen` | Create or complete a contract (found by energy type and valid-from date; empty = last valid one of the year) |
+| `energie_auswertung.ist_wert_eintragen` | Final bill per year and energy type (consumption kWh and cost are required) |
+| `energie_auswertung.bonus_erhalten` | Enter a bonus that was paid out |
+| `energie_auswertung.vertrag_gekuendigt` | Mark a contract as cancelled |
+| `energie_auswertung.vertrag_loeschen` | Delete a contract |
+| `energie_auswertung.paperless_sync` | Load tariffs from Paperless now |
+| `energie_auswertung.paperless_felder_anlegen` | Create the custom fields in Paperless |
+
+Contracts and actual values are kept in the integration's internal storage (`.storage`), not in a file in the config folder.
+
+## Paperless-ngx (optional)
+
+Instead of entering contracts by hand you can keep the tariff documents in Paperless. The integration reads them once a day and on demand (`paperless_sync`).
+
+1. Enter URL and API token in the options.
+2. Run the action **Create Paperless fields** (`paperless_felder_anlegen`). It creates the fields and adds missing options of the energy type field.
+3. Fill in the fields on your documents.
+
+### Create an API token in Paperless
+
+1. In Paperless click your user at the top right → **My profile**.
+2. Next to **API auth token** click the arrow icon (generate token) and copy the token.
+3. In Home Assistant open the integration → **Configure → Paperless**, enter the Paperless address as you open it in the browser (e.g. `http://paperless.local:8000`, without `/api`) and paste the token.
+
+The user needs read access to the energy documents. For **Create Paperless fields** it must also be allowed to create custom fields, and to write manual entries back it must be allowed to edit documents. No tag is needed: the integration recognises its documents by the `Energie: ` fields.
+
+### Example: add a new contract
+
+1. Upload the contract confirmation as PDF to Paperless.
+2. Open the document → **Custom fields** → add and fill in one after another:
+   - `Energie: Sparte` = Strom
+   - `Energie: Anbieter` = supplier name, `Energie: Tarif` = tariff name
+   - `Energie: Gültig ab` = 2027-01-01, `Energie: Gültig bis` = 2027-12-31
+   - `Energie: Arbeitspreis ct/kWh` = 28.5, `Energie: Grundpreis €/Monat` = 12.90
+   - optional: instalment, bonus, cancel by, estimated consumption
+3. Save.
+4. In the dashboard under **Contracts & documents** tap **Load tariffs from Paperless** (or wait for the next daily sync). The contract appears in the timeline. Tapping “Contract” opens the document in Paperless.
+
+Do the same for the final bill later: upload the PDF and fill in `Sparte`, `Gültig bis`, `Verbrauch kWh` and `Kosten effektiv €` (or `Kosten vor Bonus €`). For that year the integration then uses the actual cost instead of the estimate.
+
+If the **Load tariffs from Paperless** tile shows “incomplete”, a document is missing a required field (see tables below).
+
+All fields carry the prefix **`Energie: `** (e.g. `Energie: Anbieter`). Field names and the options of `Sparte` are German and must stay as they are:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| Sparte | Select | Strom (electricity), Gas, PV, Wärmepumpe (heat pump) |
+| Anbieter, Tarif | Text | Supplier and tariff name |
+| Gültig ab, Gültig bis | Date | Contract term (valid from / until) |
+| Arbeitspreis ct/kWh | Number | Unit price per kWh |
+| Grundpreis €/Monat | Number | Monthly standing charge |
+| Abschlag €/Monat | Number | Monthly instalment |
+| Bonus € | Number | Promised bonus |
+| Verbrauch kWh | Integer | Estimated (contract) or actual consumption (bill) |
+| Kündigungsfrist | Text | Notice period, e.g. “4 Wochen” |
+| Kündigen bis | Date | Latest cancellation date |
+| Gekündigt | Yes/No | Contract has been cancelled |
+| Bonus ausgezahlt €, Bonus ausgezahlt am | Number, date | Bonus received and when |
+| Kosten vor Bonus €, Kosten effektiv € | Number | Values of the final bill (before bonus / effective) |
+| MaLo-ID, Zählernummer | Text | Identification (redacted in diagnostics) |
+| Vergütung € | Number | Feed-in tariff payment (PV statement) |
+
+Which fields are required depends on the document type:
+
+| Document type | Recognised by | Required fields |
+| --- | --- | --- |
+| Contract | neither a cost field nor energy type PV | Sparte, Gültig ab, Gültig bis, Arbeitspreis ct/kWh, Grundpreis €/Monat |
+| Bill (final bill) | Kosten effektiv € or Kosten vor Bonus € filled in | Sparte, Gültig bis, Verbrauch kWh, Kosten effektiv € **or** Kosten vor Bonus € |
+| Feed-in statement | Sparte PV | Sparte (PV), Gültig bis, Verbrauch kWh (fed in), Vergütung € |
+
+Documents with a missing required field or an invalid value are skipped during the sync. They are listed with ID, title and missing fields in the attribute `unvollstaendig` of the **Paperless sync** sensor (Developer tools → States). The state of this sensor is the time of the last successful sync; the attributes `ok` and `fehler` show whether the last run worked.
+
+If a document is deleted in Paperless or its energy fields are cleared, the next sync removes the link; the record stays in the internal storage and can then be edited by hand.
+
+**Rule “Paperless wins”:** if a contract has a Paperless document, Paperless is authoritative. Manual entries on such a contract are written back to Paperless so the next sync does not overwrite them. Values that come from Paperless cannot be changed in the internal storage. Without a document the internal storage applies. If Paperless is not (or no longer) configured, changes are only stored locally. If fetching fails, the stored data stays unchanged and a repair notice appears.
+
+The token is stored in the config entry and never logged. Token, URL, MaLo ID and meter number are redacted in diagnostics downloads.
+
+## FAQ
+
+<details>
+<summary><b>“Spurious jump detected” shows up under Repairs. What does it mean?</b></summary>
+
+A total meter briefly dropped, usually to 0, and then returned to its previous reading. This happens e.g. when an inverter restarts. Home Assistant treats this as a new meter and counts the whole meter reading a second time.
+
+- **Energie-Auswertung** detects this and removes such jumps. Its values are correct.
+- The **HA energy dashboard**, however, counts the jump, so it shows e.g. one day with 3,000 kWh.
+
+The fix is a filtered meter that only accepts rising values. Add this to `configuration.yaml` (or an included file under `template:`), replace `sensor.my_meter_total` with your meter and restart Home Assistant:
+
+```yaml
+template:
+  - triggers:
+      - trigger: state
+        entity_id: sensor.my_meter_total
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: template
+        value_template: "{{ states('sensor.my_meter_total') | float(0) > 0 }}"
+    sensor:
+      - name: My meter filtered
+        unique_id: my_meter_filtered
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        state: >
+          {% set new = states('sensor.my_meter_total') | float(0) %}
+          {% set old = this.state | float(0) %}
+          {% if old == 0 %}{{ new }}
+          {% elif new > old and new - old < 100 %}{{ new }}
+          {% else %}{{ old }}{% endif %}
+```
+
+Then use the filtered sensor in the HA energy dashboard instead of the original. Jumps already in the statistics can be corrected under **Developer tools → Statistics** (icon “Adjust sum”). The notice disappears by itself once there has been no jump for 7 days.
+
+</details>
+
+<details>
+<summary><b>“Meter is not reporting”: what is broken?</b></summary>
+
+The meter has not reported a new value for more than 3 days or is unavailable. Usually the device is offline (inverter, Wi-Fi plug, pulse counter). Consumption and cost for that time are missing. The notice disappears as soon as values arrive again.
+
+</details>
+
+<details>
+<summary><b>Why does the cost differ from my annual bill?</b></summary>
+
+The integration uses what Home Assistant measured and the prices from the contract. Differences come from missing readings (meter offline), a meter that measures slightly differently from the grid operator's meter, or, for gas, a different calorific value. For past years you can enter the real values from the bill as **actual values**; they then take precedence.
+
+</details>
+
+<details>
+<summary><b>I don't get any notifications.</b></summary>
+
+Under **Configure → Notifications** check that a device is selected and the reminder is ticked. Reminders only arrive on the day they are due, always at 9 am. For “Notice deadline approaching” the contract needs a cancel-by date.
+
+</details>
+
+<details>
+<summary><b>Do I need Paperless?</b></summary>
+
+No. Contracts, bonuses and actual values can also be entered via the forms in the dashboard. Paperless just saves typing.
+
+</details>
+
+## Not supported
+
+- Heating oil (deliveries instead of a contract), district heating, wood/pellets
+- Dynamic tariffs (Tibber etc.), dual-rate (HT/NT) meters, water
+- Several meters per energy type (e.g. two gas meters)
+- UI languages other than German and English
+
+## Report a bug
+
+Please open an issue at <https://github.com/slgfire/ha-energie-auswertung/issues> with Home Assistant version, integration version and relevant log lines. Attach the diagnostics download from the integration's menu under Devices & services. It contains no tokens or meter numbers, but please check it briefly before posting it publicly.
+
+## License
+
+MIT

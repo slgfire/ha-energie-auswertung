@@ -327,17 +327,8 @@
     "paperless_fehlgeschlagen": {
       "message": "Paperless request failed ({fehler})."
     },
-    "datei_fehlt": {
-      "message": "File not found: {pfad}"
-    },
-    "import_fehlerhaft": {
-      "message": "Import from {pfad} failed ({fehler})."
-    },
     "ende_vor_beginn": {
       "message": "Contract end {ende} is before contract start {beginn}."
-    },
-    "pfad_nicht_erlaubt": {
-      "message": "Path {pfad} is not allowed (only inside the config folder or allowlist_external_dirs)."
     }
   },
   "services": {
@@ -532,16 +523,6 @@
       "name": "Paperless-Felder anlegen",
       "description": "Fehlende Energie-Felder in Paperless anlegen.",
       "fields": {}
-    },
-    "tarife_json_importieren": {
-      "name": "tarife.json importieren",
-      "description": "Einmaliger Import der alten tarife.json (Datei wird nur gelesen).",
-      "fields": {
-        "pfad": {
-          "name": "Pfad",
-          "description": "Pfad"
-        }
-      }
     }
   }
 }

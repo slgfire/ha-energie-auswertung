@@ -1,4 +1,4 @@
-"""Datenmodell der Energie-Auswertung (Schlüssel wie in tarife.json)."""
+"""Datenmodell der Energie-Auswertung."""
 
 from __future__ import annotations
 

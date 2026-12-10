@@ -20,11 +20,30 @@ const DOMAIN = "energie_auswertung";
 const ESC = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+/* ---------- Sprache: Deutsch, sonst Englisch ---------- */
+let EN = false;
+/** Sprache aus dem HA-Profil übernehmen (alles außer Deutsch → Englisch). */
+function sprache(hass) {
+  const l = (hass && ((hass.locale && hass.locale.language) || hass.language)) || "de";
+  EN = !String(l).toLowerCase().startsWith("de");
+}
+const LOC = () => (EN ? "en-US" : "de-DE");
+/** Übersetzen: deutscher Text ist der Schlüssel; {x} wird ersetzt. */
+const t = (s, p = {}) => {
+  let r = EN && EN_TEXTE[s] !== undefined ? EN_TEXTE[s] : s;
+  for (const [k, v] of Object.entries(p)) r = r.split(`{${k}}`).join(String(v));
+  return r;
+};
+/** Jinja-Filter für das Dezimalzeichen und Datumsformat je Sprache. */
+const J_KOMMA = () => (EN ? "" : "|replace('.',',')");
+const J_DATUM = (kurz = false) => (EN ? (kurz ? "%m/%d/%y" : "%m/%d/%Y") : kurz ? "%d.%m.%y" : "%d.%m.%Y");
+
 const istZahl = (x) => x !== null && x !== undefined && x !== "" && isFinite(Number(x));
 const zahl = (x, d = 0) =>
-  istZahl(x) ? Number(x).toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d }) : "–";
+  istZahl(x) ? Number(x).toLocaleString(LOC(), { minimumFractionDigits: d, maximumFractionDigits: d }) : "–";
 const euro = (x, d = 2) => (istZahl(x) ? zahl(x, d) + " €" : "–");
-const datum = (s) => (s ? `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(0, 4)}` : "–");
+const datum = (s) =>
+  s ? (EN ? `${s.slice(5, 7)}/${s.slice(8, 10)}/${s.slice(0, 4)}` : `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(0, 4)}`) : "–";
 const jahrVon = (s) => (s ? parseInt(String(s).slice(0, 4), 10) : null);
 
 const SPARTEN = [
@@ -75,7 +94,7 @@ function vertragImJahr(vertraege, jahr, sparte) {
 
 class EnergieZeitstrahlCard extends HTMLElement {
   setConfig(config) {
-    this._config = Object.assign({ jahre: 6, title: "Anbieter & Dokumente über die Jahre" }, config);
+    this._config = Object.assign({ jahre: 6 }, config);
     this._sig = undefined;
     this._html = undefined;
     this._entsCache = undefined;
@@ -88,6 +107,8 @@ class EnergieZeitstrahlCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    sprache(hass);
+    if (this._config.title === undefined) this._config.title = t("Anbieter & Dokumente über die Jahre");
     if (hass.entities !== this._entsCache) {
       this._entsCache = hass.entities;
       this._haupt = hauptsensor(hass, this._config.entity);
@@ -169,15 +190,15 @@ class EnergieZeitstrahlCard extends HTMLElement {
         const ids = (i && i.paperless_doc_ids) || [];
         const b = [];
         if (v) {
-          if (v.paperless_doc_id) b.push(this._btn("ok", "mdi:file-document-outline", "Vertrag", link(v.paperless_doc_id), "Vertrag in Paperless öffnen"));
-          else if (url) b.push(this._btn("miss", "mdi:file-alert-outline", "Vertrag", null, "Vertrag fehlt in Paperless"));
+          if (v.paperless_doc_id) b.push(this._btn("ok", "mdi:file-document-outline", t("Vertrag"), link(v.paperless_doc_id), t("Vertrag in Paperless öffnen")));
+          else if (url) b.push(this._btn("miss", "mdi:file-alert-outline", t("Vertrag"), null, t("Vertrag fehlt in Paperless")));
         }
         ids.forEach((d, k) =>
-          b.push(this._btn("ok", "mdi:receipt-text-outline", ids.length > 1 ? `Rechnung ${k + 1}` : "Rechnung", link(d), "Rechnung in Paperless öffnen"))
+          b.push(this._btn("ok", "mdi:receipt-text-outline", ids.length > 1 ? `${t("Rechnung")} ${k + 1}` : t("Rechnung"), link(d), t("Rechnung in Paperless öffnen")))
         );
-        if (i && !ids.length) b.push(this._btn("hand", "mdi:hand-back-left-outline", "Rechnung", null, "Werte nur von Hand eingetragen, kein PDF"));
-        else if (!i && y < j0 && (v || url)) b.push(this._btn("miss", "mdi:receipt-text-remove-outline", "Rechnung", null, "Rechnung fehlt"));
-        else if (!i && y === j0 && v) b.push(this._btn("wait", "mdi:clock-outline", "Rechnung", null, `Schlussrechnung kommt ${j0 + 1}`));
+        if (i && !ids.length) b.push(this._btn("hand", "mdi:hand-back-left-outline", t("Rechnung"), null, t("Werte nur von Hand eingetragen, kein PDF")));
+        else if (!i && y < j0 && (v || url)) b.push(this._btn("miss", "mdi:receipt-text-remove-outline", t("Rechnung"), null, t("Rechnung fehlt")));
+        else if (!i && y === j0 && v) b.push(this._btn("wait", "mdi:clock-outline", t("Rechnung"), null, t("Schlussrechnung kommt {j}", { j: j0 + 1 })));
         let status;
         if (!v && !i) status = "leer";
         else if (!url) status = y < j0 ? (i ? "ok" : "fehlt") : "ok";
@@ -214,23 +235,23 @@ class EnergieZeitstrahlCard extends HTMLElement {
   _render() {
     const root = this._shadow();
     if (!this._st) {
-      const was = this._config.entity ? `Entität ${this._config.entity} nicht gefunden` : "Energie-Auswertung ist nicht eingerichtet";
+      const was = this._config.entity ? t("Entität {e} nicht gefunden", { e: this._config.entity }) : t("Energie-Auswertung ist nicht eingerichtet");
       const html = `<ha-card><div style="padding:16px">${ESC(was)}</div></ha-card>`;
       if (html !== this._html) root.innerHTML = this._html = html;
       return;
     }
     const d = this._daten();
     const body = !d.sparten.length
-      ? `<div class="leerhinweis">Noch keine Verträge eingetragen.</div>`
+      ? `<div class="leerhinweis">${t("Noch keine Verträge eingetragen.")}</div>`
       : this._config.ansicht === "kacheln" ? this._kacheln(d) : this._zeitstrahl(d);
     const html = `<style>${CSS}</style><ha-card>
       ${this._config.title ? `<div class="title">${ESC(this._config.title)}</div>` : ""}
       ${body}
       ${this._config.legende === false || this._config.ansicht !== "kacheln" ? "" : `<div class="legende">
-        <span><i class="dot ok"></i>vollständig</span>
-        <span><i class="dot teil"></i>teilweise / von Hand</span>
-        <span><i class="dot fehlt"></i>fehlt</span>
-        <span>Buttons öffnen das PDF in Paperless · <b style="color:#f7b731">gelb</b> = fehlt noch</span></div>`}
+        <span><i class="dot ok"></i>${t("vollständig")}</span>
+        <span><i class="dot teil"></i>${t("teilweise / von Hand")}</span>
+        <span><i class="dot fehlt"></i>${t("fehlt")}</span>
+        <span>${t("Buttons öffnen das PDF in Paperless")} · <b style="color:#f7b731">${t("gelb")}</b> = ${t("fehlt noch")}</span></div>`}
     </ha-card>`;
     if (html === this._html) return; // nichts geändert → DOM (und offene Zeile) bleibt
     this._html = html;
@@ -263,38 +284,38 @@ class EnergieZeitstrahlCard extends HTMLElement {
     const { v, i } = z;
     let h = "";
     if (v) {
-      let kuend = v.gekuendigt ? '<span class="gut">✔ gekündigt</span>' : "–";
+      let kuend = v.gekuendigt ? `<span class="gut">✔ ${t("gekündigt")}</span>` : "–";
       if (!v.gekuendigt && v.kuendigung_bis) {
-        const t = Math.round((new Date(v.kuendigung_bis) - new Date()) / 864e5);
-        kuend = `bis <b>${ESC(datum(v.kuendigung_bis))}</b>${t >= 0 ? ` <span class="${t <= 42 ? "warn" : ""}">(${t} Tage)</span>` : ""}`;
+        const tg = Math.round((new Date(v.kuendigung_bis) - new Date()) / 864e5);
+        kuend = `${t("bis")} <b>${ESC(datum(v.kuendigung_bis))}</b>${tg >= 0 ? ` <span class="${tg <= 42 ? "warn" : ""}">(${t("{n} Tage", { n: tg })})</span>` : ""}`;
       }
       const bonus = (v.bonus_eur || 0) > 0
-        ? `${euro(v.bonus_eur)} ${v.bonus_ausgezahlt_am ? `<span class="gut">✔ ${ESC(datum(v.bonus_ausgezahlt_am))}</span>` : '<span class="warn">offen</span>'}`
+        ? `${euro(v.bonus_eur)} ${v.bonus_ausgezahlt_am ? `<span class="gut">✔ ${ESC(datum(v.bonus_ausgezahlt_am))}</span>` : `<span class="warn">${t("offen")}</span>`}`
         : "–";
-      h += `<div class="ih">Vertrag${v.tarif ? " · " + ESC(v.tarif) : ""}</div><table>
-        ${zeile("Arbeitspreis", `<b>${zahl(v.arbeitspreis_ct, 2)} ct/kWh</b>`)}
-        ${zeile("Grundpreis", euro(v.grundpreis_eur_monat) + " / Monat")}
-        ${zeile("Bonus", bonus + (v.bonus_details ? `<br><small>${ESC(v.bonus_details)}</small>` : ""))}
-        ${zeile("Laufzeit", `${ESC(datum(v.vertragsbeginn))} – ${ESC(datum(v.vertragsende))}`)}
-        ${zeile("Kündigung", kuend + (v.kuendigungsfrist ? `<br><small>${ESC(v.kuendigungsfrist)}</small>` : ""))}
-        ${v.annahme_kwh || v.abschlag_eur_monat ? zeile("Annahme", `${v.annahme_kwh ? zahl(v.annahme_kwh) + " kWh" : "–"}${v.abschlag_eur_monat ? " · Abschlag " + euro(v.abschlag_eur_monat, 0) : ""}`) : ""}
+      h += `<div class="ih">${t("Vertrag")}${v.tarif ? " · " + ESC(v.tarif) : ""}</div><table>
+        ${zeile(t("Arbeitspreis"), `<b>${zahl(v.arbeitspreis_ct, 2)} ct/kWh</b>`)}
+        ${zeile(t("Grundpreis"), euro(v.grundpreis_eur_monat) + " / " + t("Monat"))}
+        ${zeile(t("Bonus"), bonus + (v.bonus_details ? `<br><small>${ESC(v.bonus_details)}</small>` : ""))}
+        ${zeile(t("Laufzeit"), `${ESC(datum(v.vertragsbeginn))} – ${ESC(datum(v.vertragsende))}`)}
+        ${zeile(t("Kündigung"), kuend + (v.kuendigungsfrist ? `<br><small>${ESC(v.kuendigungsfrist)}</small>` : ""))}
+        ${v.annahme_kwh || v.abschlag_eur_monat ? zeile(t("Annahme"), `${v.annahme_kwh ? zahl(v.annahme_kwh) + " kWh" : "–"}${v.abschlag_eur_monat ? " · " + t("Abschlag") + " " + euro(v.abschlag_eur_monat, 0) : ""}`) : ""}
         </table>`;
     }
     if (i) {
       const ct = i.verbrauch_kwh && istZahl(i.kosten_effektiv_eur) ? (i.kosten_effektiv_eur / i.verbrauch_kwh) * 100 : null;
-      h += `<div class="ih">Abrechnung ${y}${i.paperless_doc_ids && i.paperless_doc_ids.length ? "" : " · von Hand"}</div><table>
-        ${zeile("Verbrauch", zahl(i.verbrauch_kwh) + " kWh")}
-        ${istZahl(i.kosten_brutto_eur) ? zeile("vor Bonus", euro(i.kosten_brutto_eur)) : ""}
-        ${zeile("Bonus", i.bonus_eur ? "−" + euro(i.bonus_eur) : "–")}
-        ${zeile("effektiv", `<b>${euro(i.kosten_effektiv_eur)}</b> · <b>${zahl(ct, 1)} ct/kWh</b>`)}
-        ${i.hinweis ? zeile("Hinweis", `<small>${ESC(i.hinweis)}</small>`) : ""}
+      h += `<div class="ih">${t("Abrechnung")} ${y}${i.paperless_doc_ids && i.paperless_doc_ids.length ? "" : " · " + t("von Hand")}</div><table>
+        ${zeile(t("Verbrauch"), zahl(i.verbrauch_kwh) + " kWh")}
+        ${istZahl(i.kosten_brutto_eur) ? zeile(t("vor Bonus"), euro(i.kosten_brutto_eur)) : ""}
+        ${zeile(t("Bonus"), i.bonus_eur ? "−" + euro(i.bonus_eur) : "–")}
+        ${zeile(t("effektiv"), `<b>${euro(i.kosten_effektiv_eur)}</b> · <b>${zahl(ct, 1)} ct/kWh</b>`)}
+        ${i.hinweis ? zeile(t("Hinweis"), `<small>${ESC(i.hinweis)}</small>`) : ""}
         </table>`;
     } else if (y === j0) {
       const k = this._ent(`${sp.k}_kosten_jahr_prognose`);
       const e = this._ent(`${sp.k}_effektivpreis_jahr`);
-      if (k) h += `<div class="ih">Prognose ${y}</div><table>
-        ${zeile("Verbrauch", "~" + zahl(k.attributes.verbrauch_prognose_kwh) + " kWh")}
-        ${zeile("Kosten", `<b>~${euro(k.state, 0)}</b>${e ? ` · <b>${zahl(e.attributes.prognose_ct, 1)} ct/kWh</b>` : ""}`)}
+      if (k) h += `<div class="ih">${t("Prognose")} ${y}</div><table>
+        ${zeile(t("Verbrauch"), "~" + zahl(k.attributes.verbrauch_prognose_kwh) + " kWh")}
+        ${zeile(t("Kosten"), `<b>~${euro(k.state, 0)}</b>${e ? ` · <b>${zahl(e.attributes.prognose_ct, 1)} ct/kWh</b>` : ""}`)}
         </table>`;
     }
     return h ? `<div class="info">${h}</div>` : "";
@@ -302,7 +323,7 @@ class EnergieZeitstrahlCard extends HTMLElement {
 
   _zeitstrahl({ years, j0, zellen, sparten }) {
     const kopf = `<div></div>` + years.map((y) =>
-      `<div class="year ${y === j0 ? "now" : ""}">${y}${y === j0 ? "<small>jetzt</small>" : ""}</div>`).join("");
+      `<div class="year ${y === j0 ? "now" : ""}">${y}${y === j0 ? `<small>${t("jetzt")}</small>` : ""}</div>`).join("");
     const zeilen = sparten.map((sp) => {
       const werte = years.map((y) => zellen[`${y}|${sp.k}`].ct).filter((x) => x !== null);
       const lo = Math.min(...werte), hi = Math.max(...werte);
@@ -312,17 +333,17 @@ class EnergieZeitstrahlCard extends HTMLElement {
         const t = hi > lo ? (ct - lo) / (hi - lo) : 0;
         return `hsl(${Math.round(140 - 140 * t)}, 70%, 50%)`;
       };
-      return `<div class="label" style="--c:${sp.c}"><ha-icon icon="${sp.icon}"></ha-icon><span>${sp.n}</span></div>` +
+      return `<div class="label" style="--c:${sp.c}"><ha-icon icon="${sp.icon}"></ha-icon><span>${t(sp.n)}</span></div>` +
         years.map((y, idx) => {
           const z = zellen[`${y}|${sp.k}`];
           const leer = z.status === "leer";
           const preis = z.ct === null ? "" :
             `<div class="ct" style="color:${farbe(z.ct)}">${z.art === "schaetzung" ? "~" : ""}${zahl(z.ct, 1)} ct${z.art === "prognose" ? "*" : ""}</div>`;
           const sub = [];
-          if (istZahl(z.ap)) sub.push(`AP ${zahl(z.ap, 2)}`);
+          if (istZahl(z.ap)) sub.push(`${t("AP")} ${zahl(z.ap, 2)}`);
           if (z.bonus) sub.push(`<ha-icon icon="mdi:gift-outline"></ha-icon>${zahl(z.bonus, 0)} €`);
-          const tip = `${z.name}${z.tarif ? " – " + z.tarif : ""}${z.ct !== null ? ` · ${zahl(z.ct, 1)} ct/kWh effektiv` +
-            (z.art === "prognose" ? " (Prognose)" : z.art === "schaetzung" ? " (Schätzung aus Vertrag)" : " (Rechnung)") : ""}`;
+          const tip = `${z.name}${z.tarif ? " – " + z.tarif : ""}${z.ct !== null ? ` · ${zahl(z.ct, 1)} ct/kWh ${t("effektiv")}` +
+            ` (${t(z.art === "prognose" ? "Prognose" : z.art === "schaetzung" ? "Schätzung aus Vertrag" : "Rechnung")})` : ""}`;
           return `<div class="cell ${y === j0 ? "now" : ""} ${y > j0 ? "future" : ""} ${idx === 0 ? "first" : ""} ${idx === years.length - 1 ? "last" : ""}" style="--c:${sp.c}" title="${ESC(tip)}">
             <div class="track"><span class="dot ampel ${leer ? "leer" : ""} ${z.wechsel ? "wechsel" : ""}" style="--a:${farbe(z.ct)}"></span></div>
             <div class="name ${z.wechsel ? "wechsel" : ""}">${leer ? "" : ESC(z.name)}</div>
@@ -331,9 +352,9 @@ class EnergieZeitstrahlCard extends HTMLElement {
         }).join("");
     }).join("");
     return `<div class="grid" style="grid-template-columns: var(--lab, 96px) repeat(${years.length}, minmax(0, 1fr))">${kopf}${zeilen}</div>
-      <div class="legende"><span>effektiver Preis inkl. Grundpreis & Bonus:</span>
-        <span class="skala"><i>günstig</i><b></b><i>teuer</i></span>
-        <span>* Prognose laufendes Jahr · ~ Schätzung aus Vertrag · ● Anbieterwechsel</span></div>`;
+      <div class="legende"><span>${t("effektiver Preis inkl. Grundpreis & Bonus:")}</span>
+        <span class="skala"><i>${t("günstig")}</i><b></b><i>${t("teuer")}</i></span>
+        <span>${t("* Prognose laufendes Jahr · ~ Schätzung aus Vertrag · ● Anbieterwechsel")}</span></div>`;
   }
 
   _pvZeile(y) {
@@ -349,18 +370,18 @@ class EnergieZeitstrahlCard extends HTMLElement {
         const zeitraum = `${e.von ? ESC(datum(e.von)) + " – " : ""}${ESC(datum(e.bis))}`;
         const link = url && e.paperless_doc_id != null
           ? ` <a href="${ESC(`${url}/documents/${encodeURIComponent(e.paperless_doc_id)}/details`)}" target="_blank" rel="noopener">Paperless</a>` : "";
-        return `<tr><td>EEG-Abrechnung</td><td>${zeitraum}: ${zahl(e.einspeisung_kwh)} kWh → <b>${euro(e.verguetung_eur)}</b>${ct}${link}</td></tr>`;
+        return `<tr><td>${t("EEG-Abrechnung")}</td><td>${zeitraum}: ${zahl(e.einspeisung_kwh)} kWh → <b>${euro(e.verguetung_eur)}</b>${ct}${link}</td></tr>`;
       }).join("");
-    const info = `<div class="info"><div class="ih">PV ${y}${r.laufend ? " · bis heute" : ""}</div><table>
-      <tr><td>selbst genutzt</td><td>${zahl(r.eigenverbrauch_kwh)} kWh × ${zahl(r.arbeitspreis_ct, 2)} ct = <b>${euro(r.ersparnis_eur, 0)}</b> gespart</td></tr>
-      <tr><td>eingespeist</td><td>${zahl(r.einspeisung_kwh)} kWh → ${euro(r.einspeisung_eur, 0)}</td></tr>
-      <tr><td>Ertrag</td><td><b>${euro(r.ertrag_eur, 0)}</b></td></tr>
+    const info = `<div class="info"><div class="ih">PV ${y}${r.laufend ? " · " + t("bis heute") : ""}</div><table>
+      <tr><td>${t("selbst genutzt")}</td><td>${zahl(r.eigenverbrauch_kwh)} kWh × ${zahl(r.arbeitspreis_ct, 2)} ct = <b>${euro(r.ersparnis_eur, 0)}</b> ${t("gespart")}</td></tr>
+      <tr><td>${t("eingespeist")}</td><td>${zahl(r.einspeisung_kwh)} kWh → ${euro(r.einspeisung_eur, 0)}</td></tr>
+      <tr><td>${t("Ertrag")}</td><td><b>${euro(r.ertrag_eur, 0)}</b></td></tr>
       ${eeg}
-      ${r.hinweis ? `<tr><td>Hinweis</td><td><small>${ESC(r.hinweis)}</small></td></tr>` : ""}
+      ${r.hinweis ? `<tr><td>${t("Hinweis")}</td><td><small>${ESC(r.hinweis)}</small></td></tr>` : ""}
       </table></div>`;
     return `<div class="row" data-key="${y}-pv" style="--c:#F7B731">
       <div class="ico"><ha-icon icon="mdi:solar-power-variant"></ha-icon><span class="dot ok"></span></div>
-      <div class="txt"><div class="anb">PV-Anlage</div><div class="tar">${zahl(r.einspeisung_kwh)} kWh eingespeist · ${euro(r.ertrag_eur, 0)} Ertrag</div></div>
+      <div class="txt"><div class="anb">${t("PV-Anlage")}</div><div class="tar">${zahl(r.einspeisung_kwh)} kWh ${t("eingespeist")} · ${euro(r.ertrag_eur, 0)} ${t("Ertrag")}</div></div>
       ${info}</div>`;
   }
 
@@ -370,14 +391,14 @@ class EnergieZeitstrahlCard extends HTMLElement {
         const z = zellen[`${y}|${sp.k}`];
         return `<div class="row" data-key="${y}-${sp.k}" style="--c:${sp.c}">
           <div class="ico"><ha-icon icon="${sp.icon}"></ha-icon><span class="dot ${z.status}"></span></div>
-          <div class="txt"><div class="anb">${ESC(z.name)}</div><div class="tar">${ESC(z.tarif || sp.n)}</div></div>
+          <div class="txt"><div class="anb">${ESC(z.name)}</div><div class="tar">${ESC(z.tarif || t(sp.n))}</div></div>
           <div class="btns right">${z.btns}</div>${this._info(sp, y, z, j0)}</div>`;
       }).join("");
       rows += this._pvZeile(y) || "";
       const offen = sparten.some((sp) => ["teil", "fehlt"].includes(zellen[`${y}|${sp.k}`].status));
       return `<div class="tile ${y === j0 ? "now" : ""} ${offen ? "offen" : ""}">
-        <div class="thead"><span class="tyear">${y}</span>${y === j0 ? '<span class="pill">jetzt</span>' : y > j0 ? '<span class="pill future">kommt</span>' : ""}
-        ${offen ? '<ha-icon class="warn" icon="mdi:alert-circle-outline" title="Dokumente fehlen"></ha-icon>' : '<ha-icon class="fine" icon="mdi:check-circle-outline" title="vollständig"></ha-icon>'}</div>
+        <div class="thead"><span class="tyear">${y}</span>${y === j0 ? `<span class="pill">${t("jetzt")}</span>` : y > j0 ? `<span class="pill future">${t("kommt")}</span>` : ""}
+        ${offen ? `<ha-icon class="warn" icon="mdi:alert-circle-outline" title="${t("Dokumente fehlen")}"></ha-icon>` : `<ha-icon class="fine" icon="mdi:check-circle-outline" title="${t("vollständig")}"></ha-icon>`}</div>
         ${rows}</div>`;
     }).join("");
     return `<div class="tiles">${tiles}</div>`;
@@ -508,7 +529,6 @@ const AKTIONEN = {
   vertrag_loeschen: ["Vertrag löschen", "mdi:file-remove-outline"],
   paperless_sync: ["Tarife aus Paperless laden", "mdi:file-sync-outline"],
   paperless_felder_anlegen: ["Paperless-Felder anlegen", "mdi:form-textbox"],
-  tarife_json_importieren: ["tarife.json importieren", "mdi:file-import-outline"],
 };
 
 /** ha-form wird erst mit einem Karten-Editor registriert – vorher nachladen. */
@@ -537,6 +557,7 @@ class EnergieEingabeCard extends HTMLElement {
   set hass(hass) {
     const erst = !this._hass;
     this._hass = hass;
+    sprache(hass);
     if (this._form) this._form.hass = hass;
     if (erst) {
       if (hass.loadBackendTranslation) hass.loadBackendTranslation("services", DOMAIN);
@@ -560,7 +581,7 @@ class EnergieEingabeCard extends HTMLElement {
   _titel() {
     const std = AKTIONEN[this._config.aktion];
     const dienst = this._dienst();
-    return this._config.titel || (std && std[0]) || (dienst && dienst.name) || this._config.aktion;
+    return this._config.titel || (std && t(std[0])) || (dienst && dienst.name) || this._config.aktion;
   }
 
   _render() {
@@ -588,8 +609,8 @@ class EnergieEingabeCard extends HTMLElement {
         <div class="formular"></div>
         <div class="fehler" hidden></div>
         <div class="aktionen">
-          <button class="neben" data-a="abbrechen">Abbrechen</button>
-          <button class="haupt" data-a="senden">Speichern</button>
+          <button class="neben" data-a="abbrechen">${t("Abbrechen")}</button>
+          <button class="haupt" data-a="senden">${t("Speichern")}</button>
         </div>
       </dialog>`;
     this._form = null;
@@ -613,7 +634,7 @@ class EnergieEingabeCard extends HTMLElement {
     this._fehler("");
     if (!dienst) {
       box.textContent = "";
-      this._fehler(`Aktion ${DOMAIN}.${this._config.aktion} gibt es nicht.`);
+      this._fehler(t("Aktion {a} gibt es nicht.", { a: `${DOMAIN}.${this._config.aktion}` }));
       dialog.showModal();
       return;
     }
@@ -645,7 +666,7 @@ class EnergieEingabeCard extends HTMLElement {
       box.appendChild(form);
       this._form = form;
     } else {
-      box.textContent = "Diese Aktion braucht keine Eingaben.";
+      box.textContent = t("Diese Aktion braucht keine Eingaben.");
       this._form = null;
     }
     dialog.showModal();
@@ -662,7 +683,7 @@ class EnergieEingabeCard extends HTMLElement {
     this._fehler("");
     try {
       const ergebnis = await this._hass.callService(DOMAIN, this._config.aktion, daten, undefined, false, true);
-      const meldung = (ergebnis && ergebnis.response && ergebnis.response.meldung) || "Gespeichert.";
+      const meldung = (ergebnis && ergebnis.response && ergebnis.response.meldung) || t("Gespeichert.");
       this._dialog().close();
       this.dispatchEvent(new CustomEvent("hass-notification", { detail: { message: String(meldung) }, bubbles: true, composed: true }));
     } catch (err) {
@@ -712,7 +733,7 @@ const ZAEHLER = [
 
 /** Jinja: Zahl deutsch formatiert, None/unknown → „–“. */
 const J_ZAHL = (expr, d = 0) =>
-  `{% set x = ${expr} %}{{ ('%.${d}f'|format(x|float))|replace('.',',') if x is not none and x|is_number else '–' }}`;
+  `{% set x = ${expr} %}{{ ('%.${d}f'|format(x|float))${J_KOMMA()} if x is not none and x|is_number else '–' }}`;
 
 /** Monatsdiagramm aus den bereinigten Monatswerten der Integration
  *  (Attribut ``monate`` des Jahreswerte-Sensors). Beide Jahre liegen auf den
@@ -742,9 +763,9 @@ function apexMonat(titel, quelle, zaehler, farbe) {
     },
     grid_options: { columns: 12 },
     series: [
-      { entity: quelle, name: "dieses Jahr", type: "column", color: farbe, unit: "kWh", float_precision: 1,
+      { entity: quelle, name: t("dieses Jahr"), type: "column", color: farbe, unit: "kWh", float_precision: 1,
         data_generator: gen(0) },
-      { entity: quelle, name: "Vorjahr", type: "column", color: "#5D6B82", unit: "kWh", float_precision: 1,
+      { entity: quelle, name: t("Vorjahr"), type: "column", color: "#5D6B82", unit: "kWh", float_precision: 1,
         data_generator: gen(1) },
     ],
   };
@@ -754,8 +775,8 @@ function hinweisFehlend(fehlend) {
   return {
     type: "markdown",
     content:
-      `**Für dieses Dashboard fehlen Karten:** ${fehlend.map(ESC).join(", ")}.\n\n` +
-      "Installiere sie über HACS (Frontend) und lade die Seite neu. Danach das Dashboard erneut öffnen.",
+      `**${t("Für dieses Dashboard fehlen Karten:")}** ${fehlend.map(ESC).join(", ")}.\n\n` +
+      t("Installiere sie über HACS (Frontend) und lade die Seite neu. Danach das Dashboard erneut öffnen."),
   };
 }
 
@@ -806,15 +827,15 @@ function apexJahre(titel, apex, series, extra = {}) {
 
 /** Kosten je Jahr; laufendes Jahr = Prognose. */
 function kostenDiagramm(jw, sparten, reg) {
-  return apexJahre("Kosten effektiv (€) · aktuelles Jahr = Prognose", {
+  return apexJahre(t("Kosten effektiv (€) · aktuelles Jahr = Prognose"), {
     chart: { stacked: sparten.length > 1 },
     plotOptions: { bar: { borderRadius: 6, borderRadiusApplication: "end", borderRadiusWhenStacked: "last", columnWidth: "60%",
-      dataLabels: { total: { enabled: true, formatter: "EVAL:v => Math.round(v).toLocaleString('de-DE') + ' €'",
+      dataLabels: { total: { enabled: true, formatter: `EVAL:v => Math.round(v).toLocaleString('${LOC()}') + ' €'`,
         style: { fontSize: "12px", fontWeight: 600 } } } } },
-    yaxis: { labels: { formatter: "EVAL:v => Math.round(v).toLocaleString('de-DE')" } },
+    yaxis: { labels: { formatter: `EVAL:v => Math.round(v).toLocaleString('${LOC()}')` } },
     dataLabels: { enabled: false },
   }, sparten.map((s) => ({
-    entity: jw, name: s.n, type: "column", color: s.c, show: { in_header: false },
+    entity: jw, name: t(s.n), type: "column", color: s.c, show: { in_header: false },
     data_generator: WARTE +
       "const j = entity.attributes.jahre || {}; const y0 = new Date().getFullYear();" +
       ` const p = parseFloat((hass.states['${reg[`${s.k}_kosten_jahr_prognose`]}'] || {}).state);` +
@@ -825,13 +846,13 @@ function kostenDiagramm(jw, sparten, reg) {
 
 /** Effektiver Preis je Jahr; laufendes Jahr = Prognose. */
 function preisDiagramm(jw, sparten, reg) {
-  return apexJahre("Effektiver Preis (ct/kWh)", {
+  return apexJahre(t("Effektiver Preis (ct/kWh)"), {
     stroke: { curve: "smooth", width: 3 },
     markers: { size: 5 },
-    yaxis: { labels: { formatter: "EVAL:v => Math.round(v).toLocaleString('de-DE')" } },
-    dataLabels: { enabled: true, formatter: "EVAL:v => v.toFixed(1).replace('.', ',')" },
+    yaxis: { labels: { formatter: `EVAL:v => Math.round(v).toLocaleString('${LOC()}')` } },
+    dataLabels: { enabled: true, formatter: EN ? "EVAL:v => v.toFixed(1)" : "EVAL:v => v.toFixed(1).replace('.', ',')" },
   }, sparten.map((s) => ({
-    entity: jw, name: s.n, type: "line", color: s.c, extend_to: false, show: { in_header: false },
+    entity: jw, name: t(s.n), type: "line", color: s.c, extend_to: false, show: { in_header: false },
     data_generator: WARTE +
       "const j = entity.attributes.jahre || {}; const y0 = new Date().getFullYear();" +
       ` const e = hass.states['${reg[`${s.k}_effektivpreis_jahr`]}'];` +
@@ -846,7 +867,7 @@ function preisDiagramm(jw, sparten, reg) {
 /** Verbrauch je Jahr: Strom/PV links, Gas rechts. */
 function verbrauchDiagramm(jw, sparten, pv) {
   const reihe = (name, farbe, pfad, achse) => ({
-    entity: jw, name, type: "column", color: farbe, show: { in_header: false }, yaxis_id: achse,
+    entity: jw, name: t(name), type: "column", color: farbe, show: { in_header: false }, yaxis_id: achse,
     data_generator: WARTE +
       "const j = entity.attributes.jahre || {};" +
       ` return Object.keys(j).map(Number).sort().map((y) => { const w = j[y] || {}; const v = ${pfad};` +
@@ -862,8 +883,8 @@ function verbrauchDiagramm(jw, sparten, pv) {
   const gas = sparten.some((s) => s.k === "gas");
   if (gas) series.push(reihe("Gas", "#FA8231", "(w.gas || {}).kwh", "gas"));
   const achse = (id, opposite) => ({ id, min: 0, opposite, apex_config: {
-    labels: { formatter: "EVAL:v => Math.round(v).toLocaleString('de-DE')" }, forceNiceScale: true, tickAmount: 4 } });
-  return apexJahre(gas && series.length > 1 ? "Verbrauch (kWh) · Strom/PV links · Gas rechts" : "Verbrauch (kWh)", {
+    labels: { formatter: `EVAL:v => Math.round(v).toLocaleString('${LOC()}')` }, forceNiceScale: true, tickAmount: 4 } });
+  return apexJahre(t(gas && series.length > 1 ? "Verbrauch (kWh) · Strom/PV links · Gas rechts" : "Verbrauch (kWh)"), {
     plotOptions: { bar: { borderRadius: 6, columnWidth: "75%" } },
     dataLabels: { enabled: false },
   }, series, {
@@ -883,10 +904,10 @@ function vertragsKachel(vt, s, d, nav) {
     grid_options: { columns: 12 },
     icon: d ? ({ strom: "mdi:flash-outline", gas: "mdi:fire-circle", waermepumpe: "mdi:heat-pump-outline" }[s.k] || s.icon) : s.icon,
     color: `${v}{{ '${s.farbe}' if v else 'disabled' }}`,
-    primary: `${v}{{ (v.anbieter ~ ' · ' ~ v.tarif) if v else 'noch kein Vertrag' }}`,
-    secondary: `${v}{{ now().year + ${d} }}{% if v %} · {{ v.arbeitspreis_ct|string|replace('.',',') }} ct · ` +
-      `{{ '%.2f'|format(v.grundpreis_eur_monat or 0)|replace('.',',') }} €/M · Bonus {{ '%.0f'|format(v.bonus_eur or 0) }} €` +
-      `{% if v.gekuendigt %} · gekündigt{% elif v.kuendigung_bis %} · kündigen bis {{ as_timestamp(v.kuendigung_bis)|timestamp_custom('%d.%m.%y') }}{% endif %}{% endif %}`,
+    primary: `${v}{{ (v.anbieter ~ ' · ' ~ v.tarif) if v else '${t("noch kein Vertrag")}' }}`,
+    secondary: `${v}{{ now().year + ${d} }}{% if v %} · {{ v.arbeitspreis_ct|string${J_KOMMA()} }} ct · ` +
+      `{{ '%.2f'|format(v.grundpreis_eur_monat or 0)${J_KOMMA()} }} €/${t("M")} · ${t("Bonus")} {{ '%.0f'|format(v.bonus_eur or 0) }} €` +
+      `{% if v.gekuendigt %} · ${t("gekündigt")}{% elif v.kuendigung_bis %} · ${t("kündigen bis")} {{ as_timestamp(v.kuendigung_bis)|timestamp_custom('${J_DATUM(true)}') }}{% endif %}{% endif %}`,
     badge_icon: `${v}{% if v and v.gekuendigt %}mdi:check{% elif v and v.kuendigung_bis and (as_datetime(v.kuendigung_bis).date() - now().date()).days <= 42 %}mdi:alert{% endif %}`,
     badge_color: `${v}{{ 'green' if v and v.gekuendigt else 'red' }}`,
     tap_action: { action: "navigate", navigation_path: nav },
@@ -899,21 +920,21 @@ function pvBilanz(a, vt, nav, mushroom) {
     graph_span: "8y",
     span: { start: "year", offset: "-2y" },
     update_interval: "15min",
-    header: { show: true, title: "Kaufpreis vs. Ertrag (€)", show_states: false },
+    header: { show: true, title: t("Kaufpreis vs. Ertrag (€)"), show_states: false },
     experimental: { color_threshold: true },
     apex_config: {
       chart: { ...APEX_BASIS, height: 250 },
       xaxis: { labels: { format: "yyyy" } },
-      yaxis: { labels: { formatter: "EVAL:v => Math.round(v).toLocaleString('de-DE') + ' €'" } },
+      yaxis: { labels: { formatter: `EVAL:v => Math.round(v).toLocaleString('${LOC()}') + ' €'` } },
       legend: { show: true, position: "top" },
       grid: { borderColor: "rgba(128,128,128,0.15)" },
-      tooltip: { x: { format: "MM/yyyy" }, y: { formatter: "EVAL:v => (v > 0 ? '+' : '') + Math.round(v).toLocaleString('de-DE') + ' €'" } },
+      tooltip: { x: { format: "MM/yyyy" }, y: { formatter: `EVAL:v => (v > 0 ? '+' : '') + Math.round(v).toLocaleString('${LOC()}') + ' €'` } },
       annotations: { yaxis: [{ y: 0, borderColor: "#20BF6B", strokeDashArray: 0,
-        label: { text: "Gewinnschwelle", position: "left", textAnchor: "start", style: { background: "#20BF6B", color: "#fff" } } }] },
+        label: { text: t("Gewinnschwelle"), position: "left", textAnchor: "start", style: { background: "#20BF6B", color: "#fff" } } }] },
       dataLabels: { enabled: false },
     },
     series: [
-      { entity: a, name: "Bilanz (Ist)", type: "area", curve: "straight", stroke_width: 3, color: "#EB3B5A", opacity: 0.3,
+      { entity: a, name: t("Bilanz (Ist)"), type: "area", curve: "straight", stroke_width: 3, color: "#EB3B5A", opacity: 0.3,
         extend_to: false, unit: "€", show: { in_header: false, legend_value: false },
         color_threshold: [{ value: -1e9, color: "#EB3B5A" }, { value: -1, color: "#EB3B5A" }, { value: 0, color: "#20BF6B" }],
         data_generator: WARTE +
@@ -923,7 +944,7 @@ function pvBilanz(a, vt, nav, mushroom) {
           " let cum = 0; const p = [[s, -Math.round(inv)]];" +
           " jahre.forEach((r) => { cum += r.ertrag_eur || 0; p.push([r.laufend ? Date.now() : new Date(r.jahr, 11, 31).getTime(), Math.round(cum - inv)]); });" +
           " return p;" },
-      { entity: a, name: "Prognose", type: "line", curve: "straight", stroke_width: 2, stroke_dash: 6, color: "#9AA0A6",
+      { entity: a, name: t("Prognose"), type: "line", curve: "straight", stroke_width: 2, stroke_dash: 6, color: "#9AA0A6",
         extend_to: false, unit: "€", show: { in_header: false, legend_value: false },
         data_generator: WARTE +
           "const a = entity.attributes; const inv = a.investition_netto_eur; const per = a.ertrag_pro_jahr_eur; if (inv == null) return [];" +
@@ -933,7 +954,7 @@ function pvBilanz(a, vt, nav, mushroom) {
     ],
     grid_options: { columns: "full" },
   };
-  const f = (x) => `'{:,.0f}'.format(${x}).replace(',', '.')`;
+  const f = (x) => (EN ? `'{:,.0f}'.format(${x})` : `'{:,.0f}'.format(${x}).replace(',', '.')`);
   const karte = mushroom ? {
     type: "custom:mushroom-template-card",
     entity: a,
@@ -941,11 +962,11 @@ function pvBilanz(a, vt, nav, mushroom) {
     icon: "mdi:scale-balance",
     color: `{{ 'green' if states('${a}')|float(0) >= 100 else 'amber' }}`,
     primary: `{% set a = states['${a}'].attributes %}{% if a.investition_netto_eur is number %}{% set b = a.amortisiert_eur - a.investition_netto_eur %}` +
-      `Bilanz {{ '+' if b > 0 }}{{ ${f("b")} }} € · {{ states('${a}')|replace('.', ',') }} % amortisiert{% else %}Investition fehlt{% endif %}`,
-    secondary: `{% set a = states['${a}'].attributes %}{% for r in a.jahre or [] %}{{ r.jahr }}{{ ' bisher' if r.laufend }}: +{{ ${f("r.ertrag_eur")} }} €{{ ' · ' if not loop.last }}{% endfor %}` +
+      `${t("Bilanz")} {{ '+' if b > 0 }}{{ ${f("b")} }} € · {{ states('${a}')${J_KOMMA()} }} % ${t("amortisiert")}{% else %}${t("Investition fehlt")}{% endif %}`,
+    secondary: `{% set a = states['${a}'].attributes %}{% for r in a.jahre or [] %}{{ r.jahr }}{{ ' ${t("bisher")}' if r.laufend }}: +{{ ${f("r.ertrag_eur")} }} €{{ ' · ' if not loop.last }}{% endfor %}` +
       `{% set aus = (a.eeg_abrechnungen or []) | map(attribute='verguetung_eur') | sum %}{% set soll = (a.jahre or []) | map(attribute='einspeisung_eur') | sum %}` +
-      ` · davon EEG {{ ${f("aus")} }} € erhalten, {{ ${f("[soll - aus, 0]|max")} }} € offen` +
-      ` · im Plus ca. {{ as_timestamp(a.amortisiert_ca)|timestamp_custom('%m/%Y') if a.amortisiert_ca else '–' }}`,
+      ` · ${t("davon EEG")} {{ ${f("aus")} }} € ${t("erhalten")}, {{ ${f("[soll - aus, 0]|max")} }} € ${t("offen")}` +
+      ` · ${t("im Plus ca.")} {{ as_timestamp(a.amortisiert_ca)|timestamp_custom('%m/%Y') if a.amortisiert_ca else '–' }}`,
     features: [{ type: "bar-gauge", min: 0, max: 100 }],
     features_position: "bottom",
     tap_action: { action: "navigate", navigation_path: nav },
@@ -981,7 +1002,7 @@ function uebersicht({ hass, reg, vt, sparten, pv, mushroom, apex, fehlend, zaehl
   if (sparten.length) {
     const summe = sparten.map((s) => `states('${reg[`${s.k}_kosten_jahr_prognose`]}')|float(0)`).join(" + ");
     karten.push(mk(reg[`${sparten[0].k}_kosten_jahr_prognose`], `{{ '%.0f'|format(${summe}) }} €`,
-      "Energiekosten {{ now().year }} · Prognose", "mdi:cash-multiple", "green"));
+      `${t("Energiekosten")} {{ now().year }} · ${t("Prognose")}`, "mdi:cash-multiple", "green"));
   }
   for (const s of sparten) {
     const eff = reg[`${s.k}_effektivpreis_jahr`];
@@ -989,32 +1010,32 @@ function uebersicht({ hass, reg, vt, sparten, pv, mushroom, apex, fehlend, zaehl
     if (!eff) continue;
     karten.push(mk(eff,
       `${J_ZAHL(`state_attr('${eff}','prognose_ct')`, 1)} ct/kWh`,
-      `${s.n} effektiv` + (preis ? ` · AP ${J_ZAHL(`states('${preis}')|float(0) * 100`, 2)} ct` : ""),
+      `${t(s.n)} ${t("effektiv")}` + (preis ? ` · ${t("AP")} ${J_ZAHL(`states('${preis}')|float(0) * 100`, 2)} ct` : ""),
       s.icon, s.farbe));
   }
   if (reg.waermepumpe_anteil_stromkosten) {
     const wp = reg.waermepumpe_anteil_stromkosten;
     karten.push(mk(wp, `${J_ZAHL(`states('${wp}')`, 0)} €`,
-      `Wärmepumpe · Anteil Stromkosten ${J_ZAHL(`state_attr('${wp}','anteil_prozent')`, 0)} %`, "mdi:heat-pump", "teal"));
+      `${t("Wärmepumpe")} · ${t("Anteil Stromkosten")} ${J_ZAHL(`state_attr('${wp}','anteil_prozent')`, 0)} %`, "mdi:heat-pump", "teal"));
   }
   if (pv) {
     karten.push(mk(reg.pv_autarkiegrad_jahr,
       `${J_ZAHL(`states('${reg.pv_autarkiegrad_jahr}')`, 1)} %`,
-      reg.pv_eigenverbrauchsquote_jahr ? `Autarkie · Eigenverbrauch ${J_ZAHL(`states('${reg.pv_eigenverbrauchsquote_jahr}')`, 1)} %` : "Autarkie",
+      reg.pv_eigenverbrauchsquote_jahr ? `${t("Autarkie")} · ${t("Eigenverbrauch")} ${J_ZAHL(`states('${reg.pv_eigenverbrauchsquote_jahr}')`, 1)} %` : t("Autarkie"),
       "mdi:solar-power-variant", "amber"));
   }
   if (reg.kuendigung_naechste) {
     const k = reg.kuendigung_naechste;
     karten.push(mk(k,
-      `{% set t = state_attr('${k}','tage') %}{{ (t ~ ' Tage') if t is not none else '–' }}`,
-      `{% set v = state_attr('${k}','vertrag') %}{% if has_value('${k}') and v %}Frist {{ as_timestamp(states('${k}'))|timestamp_custom('%d.%m.%Y') }} · {{ {'strom':'Strom','gas':'Gas','waermepumpe':'Wärmepumpe'}.get(v.sparte, v.sparte) }} {{ (v.vertragsbeginn or '')[:4] }}: {{ v.anbieter }}{% else %}keine offene Kündigungsfrist{% endif %}`,
+      `{% set t = state_attr('${k}','tage') %}{{ (t ~ ' ${t("Tage")}') if t is not none else '–' }}`,
+      `{% set v = state_attr('${k}','vertrag') %}{% if has_value('${k}') and v %}${t("Frist")} {{ as_timestamp(states('${k}'))|timestamp_custom('${J_DATUM()}') }} · {{ {'strom':'${t("Strom")}','gas':'${t("Gas")}','waermepumpe':'${t("Wärmepumpe")}'}.get(v.sparte, v.sparte) }} {{ (v.vertragsbeginn or '')[:4] }}: {{ v.anbieter }}{% else %}${t("keine offene Kündigungsfrist")}{% endif %}`,
       "mdi:calendar-alert", `{{ 'red' if (state_attr('${k}','tage')|int(999)) <= 42 else 'teal' }}`));
   }
   if (vt) {
     const jetzt = `{% set v = (state_attr('${vt}','vertraege') or []) | selectattr('vertragsbeginn','match', now().year|string) | list %}`;
     karten.push(mk(reg.bonus_offen || vt,
-      `${jetzt}{{ '%.0f'|format(v|map(attribute='bonus_eur')|map('float', 0)|sum) }} € Bonus`,
-      `${jetzt}{{ now().year }} · {{ v|selectattr('bonus_ausgezahlt_eur','number')|list|count }} von {{ v|count }} ausgezahlt`,
+      `${jetzt}{{ '%.0f'|format(v|map(attribute='bonus_eur')|map('float', 0)|sum) }} € ${t("Bonus")}`,
+      `${jetzt}{{ now().year }} · {{ v|selectattr('bonus_ausgezahlt_eur','number')|list|count }} ${t("von")} {{ v|count }} ${t("ausgezahlt")}`,
       "mdi:gift", "green",
       `${jetzt}{{ 'mdi:check' if v and (v|selectattr('bonus_ausgezahlt_eur','number')|list|count) == (v|count) else '' }}`));
   }
@@ -1026,7 +1047,7 @@ function uebersicht({ hass, reg, vt, sparten, pv, mushroom, apex, fehlend, zaehl
   const sections = [{
     type: "grid", column_span: 4,
     cards: [
-      { type: "heading", heading: "Laufendes Jahr", icon: "mdi:calendar-today", badges },
+      { type: "heading", heading: t("Laufendes Jahr"), icon: "mdi:calendar-today", badges },
       ...(fehlend.length ? [hinweisFehlend(fehlend)] : []),
       ...kachelReihe(karten),
     ],
@@ -1038,17 +1059,17 @@ function uebersicht({ hass, reg, vt, sparten, pv, mushroom, apex, fehlend, zaehl
   JAHRE_SPANNE = Math.min(5, Math.max(2, jahre.length));
   const heading = (heading, icon) => ({ type: "heading", heading, icon, tap_action: tap });
   if (apex && jw && sparten.length) {
-    sections.push({ type: "grid", column_span: 1, cards: [heading("Kosten pro Jahr", "mdi:finance"), kostenDiagramm(jw, sparten, reg)] });
-    sections.push({ type: "grid", column_span: 1, cards: [heading("Preis pro kWh", "mdi:chart-line"), preisDiagramm(jw, sparten, reg)] });
-    sections.push({ type: "grid", column_span: 1, cards: [{ type: "heading", heading: "Verbrauch pro Jahr", icon: "mdi:chart-bar" }, verbrauchDiagramm(jw, sparten, pv)] });
+    sections.push({ type: "grid", column_span: 1, cards: [heading(t("Kosten pro Jahr"), "mdi:finance"), kostenDiagramm(jw, sparten, reg)] });
+    sections.push({ type: "grid", column_span: 1, cards: [heading(t("Preis pro kWh"), "mdi:chart-line"), preisDiagramm(jw, sparten, reg)] });
+    sections.push({ type: "grid", column_span: 1, cards: [{ type: "heading", heading: t("Verbrauch pro Jahr"), icon: "mdi:chart-bar" }, verbrauchDiagramm(jw, sparten, pv)] });
   }
   if (vt && sparten.length && mushroom) {
     sections.push({
       type: "grid", column_span: 1,
       cards: [
-        heading("Verträge", "mdi:file-sign"),
+        heading(t("Verträge"), "mdi:file-sign"),
         ...sparten.map((s) => vertragsKachel(vt, s, 0, nav)),
-        { type: "heading", heading: "Nächstes Jahr", heading_style: "subtitle" },
+        { type: "heading", heading: t("Nächstes Jahr"), heading_style: "subtitle" },
         ...sparten.map((s) => vertragsKachel(vt, s, 1, nav)),
       ],
     });
@@ -1063,15 +1084,15 @@ function uebersicht({ hass, reg, vt, sparten, pv, mushroom, apex, fehlend, zaehl
     sections.push({
       type: "grid", column_span: bilanz ? 3 : 4,
       cards: [
-        { type: "heading", heading: "Monat für Monat · dieses Jahr vs. Vorjahr", icon: "mdi:calendar-compare" },
-        ...monatsZaehler.map((m) => apexMonat(`${m.n} (kWh)`, jw, m.k, m.c)),
+        { type: "heading", heading: t("Monat für Monat · dieses Jahr vs. Vorjahr"), icon: "mdi:calendar-compare" },
+        ...monatsZaehler.map((m) => apexMonat(`${t(m.n)} (kWh)`, jw, m.k, m.c)),
       ],
     });
   }
   if (bilanz && apex) {
     sections.push({
       type: "grid", column_span: 1,
-      cards: [heading("PV-Bilanz", "mdi:solar-power-variant"), ...pvBilanz(reg.pv_amortisation, vt, nav, mushroom)],
+      cards: [heading(t("PV-Bilanz"), "mdi:solar-power-variant"), ...pvBilanz(reg.pv_amortisation, vt, nav, mushroom)],
     });
   }
   return sections;
@@ -1079,6 +1100,7 @@ function uebersicht({ hass, reg, vt, sparten, pv, mushroom, apex, fehlend, zaehl
 
 class EnergieAuswertungStrategie extends HTMLElement {
   static async generate(config, hass) {
+    sprache(hass);
     const warte = (tag) => customElements.whenDefined(tag);
     await Promise.race([
       Promise.all([warte("apexcharts-card"), warte("mushroom-template-card")]),
@@ -1093,8 +1115,8 @@ class EnergieAuswertungStrategie extends HTMLElement {
     const haupt = hauptsensor(hass, config && config.entity);
     if (!haupt) {
       return {
-        title: "Energie",
-        views: [{ title: "Übersicht", cards: [{ type: "markdown", content: "Die Integration **Energie-Auswertung** ist noch nicht eingerichtet." }] }],
+        title: t("Energie"),
+        views: [{ title: t("Übersicht"), cards: [{ type: "markdown", content: t("Die Integration **Energie-Auswertung** ist noch nicht eingerichtet.") }] }],
       };
     }
     const reg = registry(hass, haupt.device_id);
@@ -1113,44 +1135,44 @@ class EnergieAuswertungStrategie extends HTMLElement {
     const eingabe = ["vertrag_eintragen", "ist_wert_eintragen", "bonus_erhalten", "vertrag_gekuendigt"]
       .filter((a) => !hass.services || !hass.services[DOMAIN] || hass.services[DOMAIN][a])
       .map((a) => ({ type: "custom:energie-eingabe-card", aktion: a, grid_options: { columns: 12 } }));
-    if (eingabe.length && eingabe[0].aktion === "vertrag_eintragen") eingabe[0].titel = "Vertrag eintragen / Abschlag ergänzen";
+    if (eingabe.length && eingabe[0].aktion === "vertrag_eintragen") eingabe[0].titel = t("Vertrag eintragen / Abschlag ergänzen");
     const ps = reg.paperless_sync;
     if (ps) {
       const aktion = { action: "perform-action", perform_action: `${DOMAIN}.paperless_sync` };
       eingabe.unshift(mushroom
         ? {
-          type: "custom:mushroom-template-card", entity: ps, icon: "mdi:file-sync-outline", primary: "Tarife aus Paperless laden",
+          type: "custom:mushroom-template-card", entity: ps, icon: "mdi:file-sync-outline", primary: t("Tarife aus Paperless laden"),
           color: `{{ 'red' if state_attr('${ps}','ok') == false else ('orange' if (state_attr('${ps}','unvollstaendig') or [])|count > 0 else 'green') }}`,
-          secondary: `{% set s = '${ps}' %}{% if has_value(s) %}{% if state_attr(s,'ok') == false %}Fehler: {{ state_attr(s,'fehler') }}`
-            + `{% else %}{{ as_timestamp(states(s))|timestamp_custom('%d.%m. %H:%M') }} · {{ state_attr(s,'dokumente') }} Dokumente`
-            + `{% set u = (state_attr(s,'unvollstaendig') or [])|count %}{% if u %} · {{ u }} unvollständig{% endif %}{% endif %}`
-            + `{% else %}noch nicht gelaufen{% endif %}`,
+          secondary: `{% set s = '${ps}' %}{% if has_value(s) %}{% if state_attr(s,'ok') == false %}${t("Fehler")}: {{ state_attr(s,'fehler') }}`
+            + `{% else %}{{ as_timestamp(states(s))|timestamp_custom('${EN ? "%m/%d %H:%M" : "%d.%m. %H:%M"}') }} · {{ state_attr(s,'dokumente') }} ${t("Dokumente")}`
+            + `{% set u = (state_attr(s,'unvollstaendig') or [])|count %}{% if u %} · {{ u }} ${t("unvollständig")}{% endif %}{% endif %}`
+            + `{% else %}${t("noch nicht gelaufen")}{% endif %}`,
           tap_action: aktion, icon_tap_action: aktion, grid_options: { columns: 12 },
         }
         : {
-          type: "tile", entity: ps, name: "Tarife aus Paperless laden", icon: "mdi:file-sync-outline",
+          type: "tile", entity: ps, name: t("Tarife aus Paperless laden"), icon: "mdi:file-sync-outline",
           color: "green", tap_action: aktion, icon_tap_action: aktion, grid_options: { columns: 12 },
         });
     }
     eingabe.push({
       type: "markdown", grid_options: { columns: 12 },
-      content: "<sub>Antippen öffnet das Formular → **Ausführen** speichert die Angaben in der Integration"
-        + (ps ? " (bei Verträgen mit PDF auch in Paperless). Leere Felder bleiben unverändert. "
-          + "Normalweg bleibt Paperless: PDF hochladen und Felder „Energie: …“ ausfüllen (inkl. Abschlag).</sub>"
-          : ". Leere Felder bleiben unverändert.</sub>"),
+      content: "<sub>" + t("Antippen öffnet das Formular → **Ausführen** speichert die Angaben in der Integration")
+        + (ps ? t(" (bei Verträgen mit PDF auch in Paperless). Leere Felder bleiben unverändert. ")
+          + t("Normalweg bleibt Paperless: PDF hochladen und Felder „Energie: …“ ausfüllen (inkl. Abschlag).") + "</sub>"
+          : t(". Leere Felder bleiben unverändert.") + "</sub>"),
     });
 
     return {
-      title: (config && config.title) || "Energie",
+      title: (config && config.title) || t("Energie"),
       views: [
-        { title: "Übersicht", path: "uebersicht", icon: "mdi:chart-box", type: "sections", max_columns: 4, sections },
+        { title: t("Übersicht"), path: "uebersicht", icon: "mdi:chart-box", type: "sections", max_columns: 4, sections },
         {
-          title: "Verträge & Dokumente", path: "vertraege", icon: "mdi:file-document-multiple", type: "sections", max_columns: 3,
+          title: t("Verträge & Dokumente"), path: "vertraege", icon: "mdi:file-document-multiple", type: "sections", max_columns: 3,
           sections: [
             {
               type: "grid", column_span: 3,
               cards: [
-                { type: "heading", heading: "Anbieter & Preis über die Jahre", icon: "mdi:timeline-clock-outline" },
+                { type: "heading", heading: t("Anbieter & Preis über die Jahre"), icon: "mdi:timeline-clock-outline" },
                 { type: "custom:energie-zeitstrahl-card", entity: haupt.entity_id, title: "", grid_options: { columns: "full" } },
               ],
             },
@@ -1158,15 +1180,15 @@ class EnergieAuswertungStrategie extends HTMLElement {
               type: "grid", column_span: 2,
               cards: [
                 {
-                  type: "heading", heading: "Dokumente & Konditionen pro Jahr", icon: "mdi:file-document-multiple-outline",
-                  badges: [{ type: "button", icon: "mdi:cursor-default-click-outline", text: "Zeile antippen = Details" }],
+                  type: "heading", heading: t("Dokumente & Konditionen pro Jahr"), icon: "mdi:file-document-multiple-outline",
+                  badges: [{ type: "button", icon: "mdi:cursor-default-click-outline", text: t("Zeile antippen = Details") }],
                 },
                 { type: "custom:energie-zeitstrahl-card", entity: haupt.entity_id, ansicht: "kacheln", title: "", grid_options: { columns: "full" } },
               ],
             },
             {
               type: "grid", column_span: 1,
-              cards: [{ type: "heading", heading: ps ? "Paperless & Eingabe" : "Eingabe", icon: "mdi:pencil-plus" }, ...eingabe],
+              cards: [{ type: "heading", heading: ps ? t("Paperless & Eingabe") : t("Eingabe"), icon: "mdi:pencil-plus" }, ...eingabe],
             },
           ],
         },
@@ -1174,6 +1196,139 @@ class EnergieAuswertungStrategie extends HTMLElement {
     };
   }
 }
+
+/* ---------- Englische Texte (Schlüssel = deutscher Text) ---------- */
+
+const EN_TEXTE = {
+  " (bei Verträgen mit PDF auch in Paperless). Leere Felder bleiben unverändert. ": " (for contracts with a PDF also in Paperless). Empty fields stay unchanged. ",
+  "* Prognose laufendes Jahr · ~ Schätzung aus Vertrag · ● Anbieterwechsel": "* forecast current year · ~ estimate from contract · ● change of supplier",
+  ". Leere Felder bleiben unverändert.": ". Empty fields stay unchanged.",
+  "AP": "price",
+  "Abbrechen": "Cancel",
+  "Abrechnung": "Bill",
+  "Abschlag": "instalment",
+  "Aktion {a} gibt es nicht.": "Action {a} does not exist.",
+  "Anbieter & Dokumente über die Jahre": "Suppliers & documents over the years",
+  "Anbieter & Preis über die Jahre": "Suppliers & price over the years",
+  "Annahme": "Estimate",
+  "Anteil Stromkosten": "share of electricity cost",
+  "Antippen öffnet das Formular → **Ausführen** speichert die Angaben in der Integration": "Tap to open the form → **Perform action** saves the data in the integration",
+  "Arbeitspreis": "Unit price",
+  "Autarkie": "Self-sufficiency",
+  "Bilanz": "Balance",
+  "Bilanz (Ist)": "Balance (actual)",
+  "Bonus": "Bonus",
+  "Buttons öffnen das PDF in Paperless": "Buttons open the PDF in Paperless",
+  "Die Integration **Energie-Auswertung** ist noch nicht eingerichtet.": "The **Energie-Auswertung** integration is not set up yet.",
+  "Diese Aktion braucht keine Eingaben.": "This action needs no input.",
+  "Dokumente": "documents",
+  "Dokumente & Konditionen pro Jahr": "Documents & terms per year",
+  "Dokumente fehlen": "Documents missing",
+  "EEG-Abrechnung": "Feed-in statement",
+  "Effektiver Preis (ct/kWh)": "Effective price (ct/kWh)",
+  "Eigenverbrauch": "self-consumption",
+  "Eingabe": "Input",
+  "Energie": "Energy",
+  "Energie-Auswertung ist nicht eingerichtet": "Energie-Auswertung is not set up",
+  "Energiekosten": "Energy costs",
+  "Entität {e} nicht gefunden": "Entity {e} not found",
+  "Ertrag": "Return",
+  "Fehler": "Error",
+  "Frist": "Deadline",
+  "Für dieses Dashboard fehlen Karten:": "This dashboard is missing cards:",
+  "Gas": "Gas",
+  "Gespeichert.": "Saved.",
+  "Gewinnschwelle": "Break-even",
+  "Grundpreis": "Standing charge",
+  "Hinweis": "Note",
+  "Installiere sie über HACS (Frontend) und lade die Seite neu. Danach das Dashboard erneut öffnen.": "Install them via the Marketplace (HACS, frontend) and reload the page. Then open the dashboard again.",
+  "Investition fehlt": "Investment missing",
+  "Kaufpreis vs. Ertrag (€)": "Purchase price vs. return (€)",
+  "Kosten": "Cost",
+  "Kosten effektiv (€) · aktuelles Jahr = Prognose": "Effective cost (€) · current year = forecast",
+  "Kosten pro Jahr": "Cost per year",
+  "Kündigung": "Cancellation",
+  "Laufendes Jahr": "Current year",
+  "Laufzeit": "Term",
+  "M": "mo",
+  "Monat": "month",
+  "Monat für Monat · dieses Jahr vs. Vorjahr": "Month by month · this year vs. last year",
+  "Noch keine Verträge eingetragen.": "No contracts entered yet.",
+  "Normalweg bleibt Paperless: PDF hochladen und Felder „Energie: …“ ausfüllen (inkl. Abschlag).": "The usual way is Paperless: upload the PDF and fill in the “Energie: …” fields (incl. instalment).",
+  "Nächstes Jahr": "Next year",
+  "PV-Anlage": "PV system",
+  "PV-Bilanz": "PV balance",
+  "Paperless & Eingabe": "Paperless & input",
+  "Preis pro kWh": "Price per kWh",
+  "Prognose": "forecast",
+  "Rechnung": "Bill",
+  "Rechnung fehlt": "Bill missing",
+  "Rechnung in Paperless öffnen": "Open bill in Paperless",
+  "Schlussrechnung kommt {j}": "Final bill comes in {j}",
+  "Speichern": "Save",
+  "Strom": "Electricity",
+  "Tage": "days",
+  "Tarife aus Paperless laden": "Load tariffs from Paperless",
+  "Verbrauch": "Consumption",
+  "Verbrauch pro Jahr": "Consumption per year",
+  "Vertrag": "Contract",
+  "Vertrag eintragen / Abschlag ergänzen": "Enter contract / add instalment",
+  "Vertrag fehlt in Paperless": "Contract missing in Paperless",
+  "Vertrag in Paperless öffnen": "Open contract in Paperless",
+  "Verträge": "Contracts",
+  "Verträge & Dokumente": "Contracts & documents",
+  "Vorjahr": "last year",
+  "Werte nur von Hand eingetragen, kein PDF": "Values entered by hand, no PDF",
+  "Wärmepumpe": "Heat pump",
+  "Zeile antippen = Details": "Tap a row = details",
+  "amortisiert": "paid back",
+  "ausgezahlt": "paid out",
+  "bis": "until",
+  "bis heute": "until today",
+  "bisher": "so far",
+  "davon EEG": "of which feed-in tariff",
+  "dieses Jahr": "this year",
+  "effektiv": "effective",
+  "effektiver Preis inkl. Grundpreis & Bonus:": "effective price incl. standing charge & bonus:",
+  "eingespeist": "fed in",
+  "erhalten": "received",
+  "fehlt": "missing",
+  "fehlt noch": "still missing",
+  "gekündigt": "cancelled",
+  "gelb": "yellow",
+  "gespart": "saved",
+  "günstig": "cheap",
+  "im Plus ca.": "in profit approx.",
+  "jetzt": "now",
+  "keine offene Kündigungsfrist": "no open notice deadline",
+  "kommt": "upcoming",
+  "kündigen bis": "cancel by",
+  "noch kein Vertrag": "no contract yet",
+  "noch nicht gelaufen": "not run yet",
+  "offen": "open",
+  "selbst genutzt": "self-consumed",
+  "teilweise / von Hand": "partial / by hand",
+  "teuer": "expensive",
+  "unvollständig": "incomplete",
+  "vollständig": "complete",
+  "von": "of",
+  "von Hand": "by hand",
+  "vor Bonus": "before bonus",
+  "{n} Tage": "{n} days",
+  "Übersicht": "Overview",
+  "Netzbezug": "Grid import",
+  "Einspeisung": "Grid export",
+  "PV-Erzeugung": "PV generation",
+  "Schätzung aus Vertrag": "estimate from contract",
+  "Verbrauch (kWh) · Strom/PV links · Gas rechts": "Consumption (kWh) · electricity/PV left · gas right",
+  "Verbrauch (kWh)": "Consumption (kWh)",
+  "Vertrag eintragen": "Enter contract",
+  "Ist-Wert eines Jahres eintragen": "Enter actual values for a year",
+  "Bonus erhalten": "Bonus received",
+  "Vertrag gekündigt": "Contract cancelled",
+  "Vertrag löschen": "Delete contract",
+  "Paperless-Felder anlegen": "Create Paperless fields",
+};
 
 /* ---------- Registrierung ---------- */
 

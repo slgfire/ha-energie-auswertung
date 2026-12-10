@@ -177,6 +177,7 @@ async def test_options_ohne_dienste_behalten_auswahl(setup_umgebung):
 async def test_um_9_uhr_wird_gesendet(setup_umgebung, freezer):
     hass = setup_umgebung
     await hass.config.async_set_time_zone("Europe/Berlin")
+    hass.config.language = "de"
     freezer.move_to("2026-03-01 07:59:50+00:00")  # 08:59:50 Berlin, Monatserster
     aufrufe = async_mock_service(hass, "notify", "mobile_app_handy")
     entry = MockConfigEntry(
@@ -193,3 +194,18 @@ async def test_um_9_uhr_wird_gesendet(setup_umgebung, freezer):
     await hass.async_block_till_done(wait_background_tasks=True)
     assert len(aufrufe) == 1
     assert aufrufe[0].data["title"] == "💶 Bonus fehlt noch"
+
+
+def test_englische_texte():
+    v = _vertrag(kuendigung_bis=date(2026, 11, 30), bonus_eur=1234.5)
+    ((titel, text),) = faellige_hinweise(_erg(date(2026, 11, 23), [v]), en=True)
+    assert titel == "📅 Notice deadline in 7 days"
+    assert text == "Gas contract Octopus (2026) – cancel by 11/30/2026 at the latest."
+    ((titel, text),) = faellige_hinweise(_erg(date(2026, 10, 5), [v]), en=True)
+    assert titel == "🔎 Look for a new gas contract"
+    ((_, text),) = faellige_hinweise(_erg(date(2026, 3, 1), bonus_offen=[v]), en=True)
+    assert "Gas 2026 Octopus (1,234.50 €)" in text
+    sparten = {"strom": _sparte(_vertrag("strom", annahme_kwh=2000), prognose=2500)}
+    ((titel, text),) = faellige_hinweise(_erg(date(2026, 3, 15), sparten=sparten), en=True)
+    assert titel == "⚡ Check instalment (Electricity)"
+    assert text == "Electricity projection 2,500 kWh vs. contract estimate 2,000 kWh (+25.0 %)."

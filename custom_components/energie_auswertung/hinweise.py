@@ -30,19 +30,34 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 NAME = {"strom": "Strom", "waermepumpe": "Wärmepumpe", "gas": "Gas"}
+NAME_EN = {"strom": "Electricity", "waermepumpe": "Heat pump", "gas": "Gas"}
 SYMBOL = {"strom": "⚡", "waermepumpe": "♨️", "gas": "🔥"}
 KUENDIGUNG_TAGE = (42, 7)
 ABWEICHUNG_PROZENT = 10
 
 
-def _zahl(wert: float, stellen: int = 0) -> str:
-    """Deutsche Schreibweise: 1.234,5."""
-    text = f"{wert:,.{stellen}f}"
-    return text.replace(",", "X").replace(".", ",").replace("X", ".")
+class _Text:
+    """Texte und Zahlenformat je Sprache (Deutsch, sonst Englisch)."""
 
+    def __init__(self, en: bool) -> None:
+        self.en = en
 
-def _datum(d: date) -> str:
-    return d.strftime("%d.%m.%Y")
+    def name(self, sparte: str) -> str:
+        return (NAME_EN if self.en else NAME).get(sparte, sparte)
+
+    def zahl(self, wert: float, stellen: int = 0) -> str:
+        text = f"{wert:,.{stellen}f}"
+        if self.en:
+            return text
+        return text.replace(",", "X").replace(".", ",").replace("X", ".")
+
+    def datum(self, d: date) -> str:
+        return d.strftime("%m/%d/%Y" if self.en else "%d.%m.%Y")
+
+    def vertrag(self, v: Vertrag) -> str:
+        if self.en:
+            return f"{self.name(v.sparte)} contract {v.anbieter} ({v.vertragsbeginn.year})"
+        return f"{self.name(v.sparte)}-Vertrag {v.anbieter} ({v.vertragsbeginn.year})"
 
 
 def _offen(erg: EnergieErgebnis, heute: date) -> list[Vertrag]:
@@ -52,10 +67,6 @@ def _offen(erg: EnergieErgebnis, heute: date) -> list[Vertrag]:
         for v in erg.daten.vertraege
         if not v.gekuendigt and v.kuendigung_bis is not None and v.kuendigung_bis >= heute
     ]
-
-
-def _vertrag_text(v: Vertrag) -> str:
-    return f"{NAME.get(v.sparte, v.sparte)}-Vertrag {v.anbieter} ({v.vertragsbeginn.year})"
 
 
 def _ist_vergleichstag(heute: date, datum: str) -> bool:
@@ -68,12 +79,17 @@ def _ist_vergleichstag(heute: date, datum: str) -> bool:
 
 
 def faellige_hinweise(
-    erg: EnergieErgebnis, heute: date | None = None, k: dict[str, Any] | None = None
+    erg: EnergieErgebnis,
+    heute: date | None = None,
+    k: dict[str, Any] | None = None,
+    en: bool = False,
 ) -> list[tuple[str, str]]:
     """Hinweise, die am Tag `heute` (Standard: `erg.heute`) fällig sind, als (Titel, Text).
 
     `k` ist die Konfiguration; fehlende Einstellungen gelten mit ihren Standardwerten.
+    `en`: Texte auf Englisch statt Deutsch.
     """
+    tx = _Text(en)
     heute = heute or erg.heute
     k = k or {}
     an = set(k.get(CONF_HINWEISE, HINWEISE))
@@ -85,20 +101,31 @@ def faellige_hinweise(
             if tage in KUENDIGUNG_TAGE:
                 hinweise.append(
                     (
+                        f"📅 Notice deadline in {tage} days",
+                        f"{tx.vertrag(v)} – cancel by {tx.datum(v.kuendigung_bis)} at the latest.",
+                    )
+                    if en
+                    else (
                         f"📅 Kündigungsfrist in {tage} Tagen",
-                        f"{_vertrag_text(v)} – spätestens kündigen am "
-                        f"{_datum(v.kuendigung_bis)}.",
+                        f"{tx.vertrag(v)} – spätestens kündigen am "
+                        f"{tx.datum(v.kuendigung_bis)}.",
                     )
                 )
 
     if "bonus" in an and heute.day == 1 and erg.bonus_offen:
         liste = ", ".join(
-            f"{NAME.get(b.sparte, b.sparte)} {b.vertragsbeginn.year} {b.anbieter} "
-            f"({_zahl(b.bonus_eur, 2)} €)"
+            f"{tx.name(b.sparte)} {b.vertragsbeginn.year} {b.anbieter} "
+            f"({tx.zahl(b.bonus_eur, 2)} €)"
             for b in erg.bonus_offen
         )
         hinweise.append(
             (
+                "💶 Bonus still missing",
+                f"Bonus not paid out or not entered yet: {liste}. "
+                "Please check and mark it as paid out.",
+            )
+            if en
+            else (
                 "💶 Bonus fehlt noch",
                 f"Bonus noch nicht ausgezahlt bzw. nicht eingetragen: {liste}. "
                 "Bitte prüfen und als ausgezahlt eintragen.",
@@ -112,13 +139,19 @@ def faellige_hinweise(
                 for s, e in erg.sparten.items():
                     if e.vertrag is None:
                         continue
-                    text = f"{NAME.get(s, s)} {e.vertrag.anbieter} – {e.vertrag.tarif}"
+                    text = f"{tx.name(s)} {e.vertrag.anbieter} – {e.vertrag.tarif}"
                     if e.kosten_bisher.effektiv_ct is not None:
-                        text += f" ({_zahl(e.kosten_bisher.effektiv_ct, 2)} ct/kWh effektiv)"
+                        wort = "effective" if en else "effektiv"
+                        text += f" ({tx.zahl(e.kosten_bisher.effektiv_ct, 2)} ct/kWh {wort})"
                     teile.append(text)
                 if teile:
                     hinweise.append(
                         (
+                            "🔎 Compare energy contracts",
+                            "Time to compare contracts. Current: " + ", ".join(teile) + ".",
+                        )
+                        if en
+                        else (
                             "🔎 Energieverträge vergleichen",
                             "Zeit für den Vertragsvergleich. Aktuell: " + ", ".join(teile) + ".",
                         )
@@ -129,8 +162,14 @@ def faellige_hinweise(
                 if wochen > 0 and (v.kuendigung_bis - heute).days == wochen * 7:
                     hinweise.append(
                         (
-                            f"🔎 Neuen {NAME.get(v.sparte, v.sparte)}-Vertrag suchen",
-                            f"{_vertrag_text(v)} kann noch bis {_datum(v.kuendigung_bis)} "
+                            f"🔎 Look for a new {tx.name(v.sparte).lower()} contract",
+                            f"{tx.vertrag(v)} can still be cancelled until "
+                            f"{tx.datum(v.kuendigung_bis)}. Time to compare offers.",
+                        )
+                        if en
+                        else (
+                            f"🔎 Neuen {tx.name(v.sparte)}-Vertrag suchen",
+                            f"{tx.vertrag(v)} kann noch bis {tx.datum(v.kuendigung_bis)} "
                             f"gekündigt werden. Zeit, Angebote zu vergleichen.",
                         )
                     )
@@ -143,12 +182,18 @@ def faellige_hinweise(
             abweichung = (e.kwh_prognose - annahme) / annahme * 100
             if abs(abweichung) > ABWEICHUNG_PROZENT:
                 vorzeichen = "+" if abweichung > 0 else "−"
+                prozent = f"({vorzeichen}{tx.zahl(abs(abweichung), 1)} %)"
                 hinweise.append(
                     (
-                        f"{SYMBOL.get(s, '')} Abschlag prüfen ({NAME.get(s, s)})".strip(),
-                        f"{NAME.get(s, s)}-Hochrechnung {_zahl(e.kwh_prognose)} kWh vs. "
-                        f"Vertragsannahme {_zahl(annahme)} kWh "
-                        f"({vorzeichen}{_zahl(abs(abweichung), 1)} %).",
+                        f"{SYMBOL.get(s, '')} Check instalment ({tx.name(s)})".strip(),
+                        f"{tx.name(s)} projection {tx.zahl(e.kwh_prognose)} kWh vs. "
+                        f"contract estimate {tx.zahl(annahme)} kWh {prozent}.",
+                    )
+                    if en
+                    else (
+                        f"{SYMBOL.get(s, '')} Abschlag prüfen ({tx.name(s)})".strip(),
+                        f"{tx.name(s)}-Hochrechnung {tx.zahl(e.kwh_prognose)} kWh vs. "
+                        f"Vertragsannahme {tx.zahl(annahme)} kWh {prozent}.",
                     )
                 )
     return hinweise
@@ -162,7 +207,8 @@ async def async_hinweise_senden(hass: HomeAssistant, entry) -> int:
     if not ziele or erg is None:
         return 0
     gesendet = 0
-    for titel, text in faellige_hinweise(erg, dt_util.now().date(), k):
+    en = not str(hass.config.language or "de").lower().startswith("de")
+    for titel, text in faellige_hinweise(erg, dt_util.now().date(), k, en):
         for ziel in ziele:
             dienst = ziel.removeprefix("notify.")
             if not hass.services.has_service("notify", dienst):

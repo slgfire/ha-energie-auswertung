@@ -158,55 +158,6 @@ async def test_loeschen_mit_paperless_abgewiesen(setup_umgebung):
     assert (await entry.runtime_data.store.async_load()).vertraege == []
 
 
-async def test_import_beispiel_json(setup_umgebung):
-    hass = setup_umgebung
-    entry = await _entry(hass)
-    hass.config.allowlist_external_dirs.add(str(FIX))
-    pfad = str(FIX / "tarife_beispiel.json")
-    vorher = Path(pfad).read_bytes()
-    r = await _rufe(hass, "tarife_json_importieren", pfad=pfad)
-    assert "3 Verträge, 2 Ist-Werte, 2 EEG" in r["meldung"]
-    d = await entry.runtime_data.store.async_load()
-    assert len(d.vertraege) == 3 and len(d.ist_werte) == 2
-    assert len(d.pv.eeg_abrechnungen) == 2 and d.pv.gutschriften_eur == 150.5
-    assert d.pv.investition_eur == 15000.0 and sorted(d.jahreswerte) == [2024, 2025]
-    assert d.ist_werte[0].paperless_doc_ids == [901, 902]
-    assert d.ist_werte[1].paperless_doc_ids == []
-    gas = [v for v in d.vertraege if v.sparte == "gas"][0]
-    assert gas.tarif == "" and gas.vertragsbeginn == date(2025, 1, 1)
-    assert Path(pfad).read_bytes() == vorher
-
-
-async def test_import_zweimal_ohne_duplikate(setup_umgebung):
-    hass = setup_umgebung
-    entry = await _entry(hass)
-    hass.config.allowlist_external_dirs.add(str(FIX))
-    pfad = str(FIX / "tarife_beispiel.json")
-    await _rufe(hass, "tarife_json_importieren", pfad=pfad)
-    vorher = (await entry.runtime_data.store.async_load()).to_dict()
-    await _rufe(hass, "tarife_json_importieren", pfad=pfad)
-    nachher = (await entry.runtime_data.store.async_load()).to_dict()
-    assert [v["id"] for v in vorher["vertraege"]] == [v["id"] for v in nachher["vertraege"]]
-    assert vorher == nachher
-
-
-async def test_import_datei_fehlt(setup_umgebung):
-    hass = setup_umgebung
-    await _entry(hass)
-    with _fehlt("datei_fehlt"):
-        await _rufe(hass, "tarife_json_importieren", pfad=hass.config.path("nicht_da.json"))
-
-
-async def test_import_pfad_nicht_erlaubt(setup_umgebung):
-    hass = setup_umgebung
-    await _entry(hass)
-    with _fehlt("pfad_nicht_erlaubt"):
-        await _rufe(hass, "tarife_json_importieren", pfad=str(FIX / "tarife_beispiel.json"))
-    with _fehlt("pfad_nicht_erlaubt"):
-        await _rufe(hass, "tarife_json_importieren",
-                    pfad=hass.config.path("..", "..", "etc", "passwd"))
-
-
 async def test_admin_aktionen_nur_fuer_admins(setup_umgebung, hass_read_only_user):
     from homeassistant.core import Context
     from homeassistant.exceptions import Unauthorized
@@ -214,47 +165,10 @@ async def test_admin_aktionen_nur_fuer_admins(setup_umgebung, hass_read_only_use
     hass = setup_umgebung
     await _entry(hass)
     ctx = Context(user_id=hass_read_only_user.id)
-    for name in ("tarife_json_importieren", "paperless_felder_anlegen"):
+    for name in ("paperless_felder_anlegen",):
         with pytest.raises(Unauthorized):
             await hass.services.async_call(DOMAIN, name, {}, blocking=True,
                                            return_response=True, context=ctx)
-
-
-async def test_import_wandelt_zahlen_und_ueberspringt_kaputte(setup_umgebung, tmp_path):
-    hass = setup_umgebung
-    entry = await _entry(hass)
-    hass.config.allowlist_external_dirs.add(str(tmp_path))
-    datei = tmp_path / "tarife.json"
-    datei.write_text(json.dumps({
-        "vertraege": [
-            {"sparte": "strom", "jahr": 2025, "anbieter": "A", "arbeitspreis_ct": "30,5",
-             "grundpreis_eur_monat": "10", "annahme_kwh": "2500"},
-            {"sparte": "gas", "jahr": 2025, "arbeitspreis_ct": "teuer",
-             "grundpreis_eur_monat": 5},
-        ],
-        "ist_werte": [
-            {"jahr": "2024", "sparte": "strom", "verbrauch_kwh": "3000,0",
-             "kosten_effektiv_eur": "900,10"},
-            {"jahr": 2023, "sparte": "strom", "verbrauch_kwh": "viel",
-             "kosten_effektiv_eur": 1},
-        ],
-        "pv_anlage": {"investition_eur": "abc", "eeg_verguetung_ct": "8,1",
-                      "eeg_abrechnungen": [{"bis": "2025-12-31", "einspeisung_kwh": "x",
-                                            "verguetung_eur": 1}]},
-        "jahreswerte_ha": {"2024": {"netzbezug": "1,5"}, "2023": {"netzbezug": "nix"}},
-    }), encoding="utf-8")
-    r = await _rufe(hass, "tarife_json_importieren", pfad=str(datei))
-    assert "1 Verträge, 1 Ist-Werte, 0 EEG-Abrechnungen, 1 Jahreswerte, 5 übersprungen" in r["meldung"]
-    d = await entry.runtime_data.store.async_load()
-    (v,) = d.vertraege
-    assert (v.arbeitspreis_ct, v.grundpreis_eur_monat, v.annahme_kwh) == (30.5, 10.0, 2500)
-    (i,) = d.ist_werte
-    assert (i.jahr, i.verbrauch_kwh, i.kosten_effektiv_eur) == (2024, 3000, 900.1)
-    assert d.pv.investition_eur is None and d.pv.eeg_verguetung_ct == 8.1
-    assert d.jahreswerte == {2024: {"netzbezug": 1.5}}
-    # Coordinator rechnet mit den Daten weiter
-    await entry.runtime_data.coordinator.async_neu_laden()
-    assert entry.runtime_data.coordinator.last_update_success
 
 
 async def test_ohne_eintrag_fehler(setup_umgebung):

@@ -5,7 +5,6 @@ from __future__ import annotations
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import date
-from pathlib import Path
 from typing import Any
 
 import voluptuous as vol
@@ -22,12 +21,10 @@ from .const import (
     SPARTEN_VERTRAG,
     konfig,
 )
-from .importer import importieren
 from .models import IstWert, Vertrag
 from .paperless import PaperlessClient, PaperlessNichtGefunden, async_paperless_sync
 from .store import EnergieStore
 
-STANDARD_PFAD = "/config/packages/energie/tarife.json"
 _NAME = {"strom": "Strom", "waermepumpe": "Wärmepumpe", "gas": "Gas"}
 
 _OPT = vol.Any(None, str, int, float, bool)
@@ -164,18 +161,6 @@ def _gesperrt(
             return await handler(call)
 
     return ausfuehren
-
-
-def _erlaubt(hass: HomeAssistant, pfad: str) -> bool:
-    """Pfad im Config-Ordner oder in allowlist_external_dirs (blockierend)."""
-    if hass.config.is_allowed_path(pfad):
-        return True
-    p = Path(pfad)
-    try:
-        p = p.resolve() if p.exists() else p.parent.resolve() / p.name
-    except (OSError, RuntimeError):
-        return False
-    return p.is_relative_to(Path(hass.config.config_dir).resolve())
 
 
 def async_setup_services(hass: HomeAssistant) -> None:
@@ -329,22 +314,6 @@ def async_setup_services(hass: HomeAssistant) -> None:
         return {"meldung": f"Felder angelegt: {len(erg['angelegt'])}, "
                 f"Optionen ergänzt: {len(erg['optionen_ergaenzt'])}"}
 
-    async def tarife_json_importieren(call: ServiceCall) -> dict[str, str]:
-        entry = _entry(hass)
-        pfad = text(call.data.get("pfad")) or STANDARD_PFAD
-        if not await hass.async_add_executor_job(_erlaubt, hass, pfad):
-            raise _fehler("pfad_nicht_erlaubt", pfad=pfad)
-        try:
-            erg = await importieren(hass, entry.runtime_data.store, pfad)
-        except FileNotFoundError as err:
-            raise _fehler("datei_fehlt", pfad=pfad) from err
-        except (OSError, ValueError, AttributeError, TypeError) as err:
-            raise _fehler("import_fehlerhaft", pfad=pfad, fehler=type(err).__name__) from err
-        await entry.runtime_data.coordinator.async_neu_laden()
-        return {"meldung": f"Import: {erg['vertraege']} Verträge, {erg['ist_werte']} Ist-Werte, "
-                f"{erg['eeg_abrechnungen']} EEG-Abrechnungen, {erg['jahreswerte']} Jahreswerte, "
-                f"{erg['uebersprungen']} übersprungen"}
-
     dienste = {
         "vertrag_eintragen": (_gesperrt(hass, vertrag_eintragen), _schema(
             "gueltig_ab", *[f for f, *_ in _VERTRAG_FELDER])),
@@ -359,11 +328,9 @@ def async_setup_services(hass: HomeAssistant) -> None:
         hass.services.async_register(
             DOMAIN, name, handler, schema=schema, supports_response=SupportsResponse.OPTIONAL
         )
-    # Nur für Administratoren: legt Felder in Paperless an bzw. liest Dateien
+    # Nur für Administratoren: legt Felder in Paperless an
     admin = {
         "paperless_felder_anlegen": (paperless_felder_anlegen, vol.Schema({})),
-        "tarife_json_importieren": (_gesperrt(hass, tarife_json_importieren), vol.Schema(
-            {vol.Optional("pfad", default=STANDARD_PFAD): _OPT})),
     }
     for name, (handler, schema) in admin.items():
         async_register_admin_service(

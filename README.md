@@ -4,6 +4,8 @@
 
 <h1 align="center">Energie-Auswertung</h1>
 
+<p align="center"><b>Deutsch</b> · <a href="https://github.com/slgfire/ha-energie-auswertung/blob/main/README.en.md">English</a></p>
+
 Home-Assistant-Integration für Energiekosten und Verbrauch: Verträge und Tarife für Strom, Wärmepumpe und Gas (dazu PV-Anlage), Kosten pro Jahr, Effektivpreis, Kündigungsfristen, Bonus und ein fertiges Dashboard. Optional mit Paperless-ngx als Quelle für Tarifdokumente.
 
 > **Beta.** Die Integration ist in Entwicklung (Versionen `0.x.y`) und steht nicht im Katalog. Sie wird per Link installiert. Datenmodell und Oberfläche können sich noch ändern. Fehler bitte melden (siehe unten).
@@ -67,7 +69,7 @@ Jeden Morgen um 9 Uhr prüft die Integration, ob ein Hinweis fällig ist, und sc
 | Bonus fehlt noch | am 1. jedes Monats, solange ein fälliger Bonus nicht als ausgezahlt eingetragen ist |
 | Abschlag prüfen | am 15. (März bis Dezember), wenn die Jahreshochrechnung einer Sparte mehr als 10 % von der Annahme im Vertrag abweicht |
 
-Eigene Automationen sind dafür nicht nötig. Wer andere Zeitpunkte will, wählt kein Gerät aus und baut sich Automationen auf die Sensoren (z. B. Attribut `tage` von „Nächste Kündigung“).
+Die Texte folgen der Sprache von Home Assistant (Deutsch oder Englisch). Eigene Automationen sind dafür nicht nötig. Wer andere Zeitpunkte will, wählt kein Gerät aus und baut sich Automationen auf die Sensoren (z. B. Attribut `tage` von „Nächste Kündigung“).
 
 ## Dashboard anlegen
 
@@ -81,7 +83,7 @@ Die Integration liefert die Dashboard-Strategie `custom:energie-auswertung` mit.
      type: custom:energie-auswertung
    ```
 
-3. Speichern. Das Dashboard erzeugt sich nun selbst aus deinen Sparten.
+3. Speichern. Das Dashboard erzeugt sich nun selbst aus deinen Sparten, in der Sprache von Home Assistant (Deutsch oder Englisch).
 4. Um es zu verändern: **Bearbeiten → Übernehmen** („Take control“). Danach ist es ein normales Dashboard, das sich nicht mehr automatisch anpasst.
 
 ## Formulare
@@ -97,13 +99,8 @@ Verträge, Ist-Werte und Boni trägst du über **Aktionen** ein. Im Dashboard st
 | `energie_auswertung.vertrag_loeschen` | Vertrag entfernen |
 | `energie_auswertung.paperless_sync` | Tarife jetzt aus Paperless laden |
 | `energie_auswertung.paperless_felder_anlegen` | Benutzerdefinierte Felder in Paperless anlegen |
-| `energie_auswertung.tarife_json_importieren` | Einmaliger Import (siehe unten) |
 
 Verträge und Ist-Werte liegen im internen Speicher der Integration (`.storage`), nicht in einer Datei im Config-Ordner.
-
-### Import aus dem alten YAML-Paket
-
-Nur relevant, wenn du von dem früheren Paket mit `tarife.json` kommst: `energie_auswertung.tarife_json_importieren` liest die Datei einmalig (Standardpfad `/config/packages/energie/tarife.json`, anderer Pfad als Feld angebbar). Erlaubt sind nur Pfade im Config-Ordner oder in `allowlist_external_dirs`; die Aktion ist Administratoren vorbehalten. Vorhandenes wird nicht überschrieben, die Datei wird nie verändert. Datensätze mit unlesbaren Zahlen oder Daten werden übersprungen und gezählt.
 
 ## Paperless-ngx (optional)
 
@@ -246,7 +243,7 @@ Nein. Verträge, Boni und Ist-Werte lassen sich auch über die Formulare im Dash
 - Öl (Lieferungen statt Vertrag), Fernwärme, Holz/Pellets
 - Dynamische Tarife (Tibber o. ä.), HT/NT-Zähler, Wasser
 - Mehrere Zähler pro Sparte (z. B. zwei Gaszähler)
-- Oberfläche in anderen Sprachen als Deutsch
+- Oberfläche in anderen Sprachen als Deutsch und Englisch
 
 ## Fehler melden
 

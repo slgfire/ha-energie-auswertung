@@ -244,9 +244,3 @@ vertrag_loeschen:
         date: {}
 paperless_sync: {}
 paperless_felder_anlegen: {}
-tarife_json_importieren:
-  fields:
-    pfad:
-      selector:
-        text: {}
-      default: /config/packages/energie/tarife.json
