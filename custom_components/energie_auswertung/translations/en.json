@@ -54,12 +54,20 @@
       },
       "benachrichtigungen": {
         "title": "Notifications",
-        "description": "Optional. The integration sends reminders at 9 am to the selected devices: notice period (6 weeks and 7 days before), unpaid bonus (on the 1st of the month), contract comparison (June 1st) and “check instalment” when the projection deviates more than 10 % from the contract estimate (on the 15th, March to December). Leave empty for no notifications.",
+        "description": "Optional. The integration sends due reminders at 9 am to the selected devices. Leave devices empty for no notifications.",
         "data": {
-          "benachrichtigen": "Notify via"
+          "benachrichtigen": "Notify via",
+          "hinweise": "Which reminders",
+          "vergleich_art": "Contract comparison reminder",
+          "vergleich_wochen": "Weeks before the notice deadline",
+          "vergleich_datum": "Fixed day (year is ignored)"
         },
         "data_description": {
-          "benachrichtigen": "Notify services, e.g. mobile_app_iphone from the Home Assistant app."
+          "benachrichtigen": "Notify services, e.g. mobile_app_iphone from the Home Assistant app.",
+          "hinweise": "Notice period: 6 weeks and 7 days before. Bonus: on the 1st of the month while a due bonus is missing. Instalment: on the 15th (March to December) when the projection deviates more than 10 % from the contract estimate.",
+          "vergleich_art": "Before the notice deadline: per contract, the given number of weeks before its deadline. Fixed day: once a year on the chosen day.",
+          "vergleich_wochen": "Used with “Before the notice deadline”.",
+          "vergleich_datum": "Used with “Fixed day of the year”."
         }
       }
     },
@@ -127,12 +135,20 @@
       },
       "benachrichtigungen": {
         "title": "Notifications",
-        "description": "Optional. The integration sends reminders at 9 am to the selected devices: notice period (6 weeks and 7 days before), unpaid bonus (on the 1st of the month), contract comparison (June 1st) and “check instalment” when the projection deviates more than 10 % from the contract estimate (on the 15th, March to December). Leave empty for no notifications.",
+        "description": "Optional. The integration sends due reminders at 9 am to the selected devices. Leave devices empty for no notifications.",
         "data": {
-          "benachrichtigen": "Notify via"
+          "benachrichtigen": "Notify via",
+          "hinweise": "Which reminders",
+          "vergleich_art": "Contract comparison reminder",
+          "vergleich_wochen": "Weeks before the notice deadline",
+          "vergleich_datum": "Fixed day (year is ignored)"
         },
         "data_description": {
-          "benachrichtigen": "Notify services, e.g. mobile_app_iphone from the Home Assistant app."
+          "benachrichtigen": "Notify services, e.g. mobile_app_iphone from the Home Assistant app.",
+          "hinweise": "Notice period: 6 weeks and 7 days before. Bonus: on the 1st of the month while a due bonus is missing. Instalment: on the 15th (March to December) when the projection deviates more than 10 % from the contract estimate.",
+          "vergleich_art": "Before the notice deadline: per contract, the given number of weeks before its deadline. Fixed day: once a year on the chosen day.",
+          "vergleich_wochen": "Used with “Before the notice deadline”.",
+          "vergleich_datum": "Used with “Fixed day of the year”."
         }
       }
     },
@@ -163,6 +179,20 @@
         "strom": "Electricity",
         "waermepumpe": "Heat pump",
         "gas": "Gas"
+      }
+    },
+    "hinweise": {
+      "options": {
+        "kuendigung": "Notice deadline approaching",
+        "vergleich": "Look for a new contract / compare contracts",
+        "bonus": "Bonus still missing",
+        "abschlag": "Check instalment"
+      }
+    },
+    "vergleich_art": {
+      "options": {
+        "vor_frist": "Before the notice deadline",
+        "datum": "Fixed day of the year"
       }
     }
   },

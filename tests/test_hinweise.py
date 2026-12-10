@@ -12,8 +12,12 @@ from pytest_homeassistant_custom_component.common import (
 
 from custom_components.energie_auswertung.const import (
     CONF_BENACHRICHTIGEN,
+    CONF_HINWEISE,
     CONF_NETZBEZUG,
     CONF_SPARTEN,
+    CONF_VERGLEICH_ART,
+    CONF_VERGLEICH_DATUM,
+    CONF_VERGLEICH_WOCHEN,
     DOMAIN,
 )
 from custom_components.energie_auswertung.coordinator import EnergieErgebnis, SparteErgebnis
@@ -39,8 +43,12 @@ def _vertrag(sparte="gas", **kw) -> Vertrag:
     return Vertrag(**werte)
 
 
-def _erg(heute: date, **kw) -> EnergieErgebnis:
-    return EnergieErgebnis(jahr=heute.year, heute=heute, daten=EnergieDaten(), **kw)
+def _erg(heute: date, vertraege=(), **kw) -> EnergieErgebnis:
+    daten = EnergieDaten(vertraege=list(vertraege))
+    return EnergieErgebnis(jahr=heute.year, heute=heute, daten=daten, **kw)
+
+
+NUR = lambda *h: {CONF_HINWEISE: list(h)}  # noqa: E731
 
 
 def _sparte(vertrag, prognose=0.0, effektiv=None) -> SparteErgebnis:
@@ -52,9 +60,9 @@ def test_kuendigung_42_und_7_tage_vorher():
     v = _vertrag(kuendigung_bis=date(2026, 11, 30))
     for tage, faellig in ((43, False), (42, True), (8, False), (7, True), (0, False)):
         heute = date(2026, 11, 30) - timedelta(days=tage)
-        hinweise = faellige_hinweise(_erg(heute, kuendigung=v))
+        hinweise = faellige_hinweise(_erg(heute, [v]), k=NUR("kuendigung"))
         assert bool(hinweise) is faellig, tage
-    ((titel, text),) = faellige_hinweise(_erg(date(2026, 11, 23), kuendigung=v))
+    ((titel, text),) = faellige_hinweise(_erg(date(2026, 11, 23), [v]))
     assert titel == "📅 Kündigungsfrist in 7 Tagen"
     assert text == "Gas-Vertrag Octopus (2026) – spätestens kündigen am 30.11.2026."
 
@@ -73,11 +81,39 @@ def test_vertragsvergleich_am_1_juni():
         "strom": _sparte(_vertrag("strom", anbieter="Aras", tarif="Green"), effektiv=28.94),
         "gas": _sparte(None),
     }
-    ((titel, text),) = faellige_hinweise(_erg(date(2026, 6, 1), sparten=sparten))
-    assert titel == "⚡🔥 Energieverträge vergleichen"
+    k = {CONF_VERGLEICH_ART: "datum", CONF_VERGLEICH_DATUM: "2026-06-01"}
+    ((titel, text),) = faellige_hinweise(_erg(date(2027, 6, 1), sparten=sparten), k=k)
+    assert titel == "🔎 Energieverträge vergleichen"
     assert "Strom Aras – Green (28,94 ct/kWh effektiv)" in text
     assert "Gas" not in text
-    assert not faellige_hinweise(_erg(date(2026, 5, 1), sparten=sparten))
+    assert not faellige_hinweise(_erg(date(2027, 5, 1), sparten=sparten), k=k)
+    # Standard ist „vor der Kündigungsfrist“: am 1. Juni kommt dann nichts
+    assert not faellige_hinweise(_erg(date(2027, 6, 1), sparten=sparten))
+
+
+def test_neuer_vertrag_wochen_vor_frist_je_vertrag():
+    gas = _vertrag(kuendigung_bis=date(2026, 11, 30))
+    strom = _vertrag("strom", anbieter="E", kuendigung_bis=date(2026, 9, 30))
+    alt = _vertrag("strom", anbieter="Alt", kuendigung_bis=date(2026, 9, 30), gekuendigt=True)
+    vertraege = [gas, strom, alt]
+    # Standard: 8 Wochen vorher
+    ((titel, text),) = faellige_hinweise(_erg(date(2026, 10, 5), vertraege))
+    assert titel == "🔎 Neuen Gas-Vertrag suchen"
+    assert text == ("Gas-Vertrag Octopus (2026) kann noch bis 30.11.2026 gekündigt werden. "
+                    "Zeit, Angebote zu vergleichen.")
+    ((titel, _),) = faellige_hinweise(_erg(date(2026, 8, 5), vertraege))
+    assert titel == "🔎 Neuen Strom-Vertrag suchen"
+    k = {CONF_VERGLEICH_WOCHEN: 4}
+    assert not faellige_hinweise(_erg(date(2026, 10, 5), vertraege), k=k)
+    assert faellige_hinweise(_erg(date(2026, 11, 2), vertraege), k=k)
+
+
+def test_hinweise_einzeln_abschaltbar():
+    v = _vertrag(kuendigung_bis=date(2026, 11, 30), bonus_eur=50)
+    heute = date(2026, 11, 23)
+    assert faellige_hinweise(_erg(heute, [v]))
+    assert not faellige_hinweise(_erg(heute, [v]), k=NUR("bonus", "abschlag", "vergleich"))
+    assert not faellige_hinweise(_erg(date(2026, 3, 1), bonus_offen=[v]), k=NUR())
 
 
 def test_abschlag_jede_sparte_ab_maerz_am_15():
@@ -113,7 +149,10 @@ async def test_flow_schritt_benachrichtigungen(setup_umgebung):
     assert optionen == ["mobile_app_handy"]
     res = await fc(res["flow_id"], {CONF_BENACHRICHTIGEN: ["mobile_app_handy"]})
     assert res["type"] is FlowResultType.CREATE_ENTRY
-    assert res["data"][CONF_BENACHRICHTIGEN] == ["mobile_app_handy"]
+    d = res["data"]
+    assert d[CONF_BENACHRICHTIGEN] == ["mobile_app_handy"]
+    assert d[CONF_HINWEISE] == ["kuendigung", "vergleich", "bonus", "abschlag"]
+    assert d[CONF_VERGLEICH_ART] == "vor_frist" and d[CONF_VERGLEICH_WOCHEN] == 8
 
 
 async def test_options_ohne_dienste_behalten_auswahl(setup_umgebung):
@@ -122,7 +161,7 @@ async def test_options_ohne_dienste_behalten_auswahl(setup_umgebung):
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={CONF_SPARTEN: ["strom"], CONF_NETZBEZUG: "sensor.netz",
-              CONF_BENACHRICHTIGEN: ["mobile_app_weg"]},
+              CONF_BENACHRICHTIGEN: ["mobile_app_weg"], CONF_VERGLEICH_ART: "datum"},
     )
     entry.add_to_hass(hass)
     fc = hass.config_entries.options.async_configure
@@ -132,6 +171,7 @@ async def test_options_ohne_dienste_behalten_auswahl(setup_umgebung):
     res = await fc(res["flow_id"], {"paperless_verbinden": False})
     assert res["type"] is FlowResultType.CREATE_ENTRY
     assert res["data"][CONF_BENACHRICHTIGEN] == ["mobile_app_weg"]
+    assert res["data"][CONF_VERGLEICH_ART] == "datum"
 
 
 async def test_um_9_uhr_wird_gesendet(setup_umgebung, freezer):

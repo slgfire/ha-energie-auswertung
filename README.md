@@ -57,18 +57,16 @@ Home-Assistant-Integration für Energiekosten und Verbrauch: Verträge und Tarif
 
 ### Benachrichtigungen
 
-Jeden Morgen um 9 Uhr prüft die Integration, ob ein Hinweis fällig ist, und schickt ihn an die gewählten Geräte:
+Jeden Morgen um 9 Uhr prüft die Integration, ob ein Hinweis fällig ist, und schickt ihn an die gewählten Geräte. Welche Hinweise kommen, kreuzt man im Schritt **Benachrichtigungen** an:
 
 | Hinweis | Wann |
 |---|---|
-| Kündigungsfrist naht | 6 Wochen und 7 Tage vor der nächsten Kündigungsfrist |
+| Kündigungsfrist naht | 6 Wochen und 7 Tage vor der Kündigungsfrist jedes nicht gekündigten Vertrags |
+| Neuen Vertrag suchen / Verträge vergleichen | wahlweise **X Wochen vor der Kündigungsfrist** (je Vertrag, Standard 8 Wochen) oder an einem **festen Tag im Jahr** |
 | Bonus fehlt noch | am 1. jedes Monats, solange ein fälliger Bonus nicht als ausgezahlt eingetragen ist |
-| Energieverträge vergleichen | am 1. Juni, mit aktuellem Anbieter und Effektivpreis je Sparte |
 | Abschlag prüfen | am 15. (März bis Dezember), wenn die Jahreshochrechnung einer Sparte mehr als 10 % von der Annahme im Vertrag abweicht |
 
-Eigene Automationen sind dafür nicht nötig. Wer andere Zeitpunkte will, lässt das Feld leer und baut sich Automationen auf die Sensoren (z. B. Attribut `tage` von „Nächste Kündigung“).
-
-Alles lässt sich später unter **Konfigurieren** ändern. Ein leeres Token-Feld lässt das gespeicherte Token unverändert. Es gibt nur eine Instanz.
+Eigene Automationen sind dafür nicht nötig. Wer andere Zeitpunkte will, wählt kein Gerät aus und baut sich Automationen auf die Sensoren (z. B. Attribut `tage` von „Nächste Kündigung“).
 
 ## Dashboard anlegen
 

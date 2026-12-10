@@ -54,12 +54,20 @@
       },
       "benachrichtigungen": {
         "title": "Benachrichtigungen",
-        "description": "Optional. An die gewählten Geräte schickt die Integration morgens um 9 Uhr Hinweise: Kündigungsfrist (6 Wochen und 7 Tage vorher), noch nicht ausgezahlter Bonus (am 1. des Monats), Vertragsvergleich (1. Juni) und „Abschlag prüfen“, wenn die Hochrechnung mehr als 10 % von der Vertragsannahme abweicht (am 15., März bis Dezember). Leer lassen = keine Hinweise.",
+        "description": "Optional. An die gewählten Geräte schickt die Integration morgens um 9 Uhr fällige Hinweise. Geräte leer lassen = keine Hinweise.",
         "data": {
-          "benachrichtigen": "Benachrichtigen über"
+          "benachrichtigen": "Benachrichtigen über",
+          "hinweise": "Welche Hinweise",
+          "vergleich_art": "Erinnerung zum Vertragsvergleich",
+          "vergleich_wochen": "Wochen vor der Kündigungsfrist",
+          "vergleich_datum": "Fester Tag (das Jahr zählt nicht)"
         },
         "data_description": {
-          "benachrichtigen": "Benachrichtigungsdienste, z. B. mobile_app_iphone aus der Home-Assistant-App."
+          "benachrichtigen": "Benachrichtigungsdienste, z. B. mobile_app_iphone aus der Home-Assistant-App.",
+          "hinweise": "Kündigungsfrist: 6 Wochen und 7 Tage vorher. Bonus: am 1. des Monats, solange ein fälliger Bonus fehlt. Abschlag: am 15. (März bis Dezember), wenn die Hochrechnung mehr als 10 % von der Vertragsannahme abweicht.",
+          "vergleich_art": "Vor der Kündigungsfrist: für jeden Vertrag einzeln, so viele Wochen vor seiner Frist. Fester Tag: einmal im Jahr am gewählten Tag.",
+          "vergleich_wochen": "Gilt bei „Vor der Kündigungsfrist“.",
+          "vergleich_datum": "Gilt bei „Fester Tag im Jahr“."
         }
       }
     },
@@ -127,12 +135,20 @@
       },
       "benachrichtigungen": {
         "title": "Benachrichtigungen",
-        "description": "Optional. An die gewählten Geräte schickt die Integration morgens um 9 Uhr Hinweise: Kündigungsfrist (6 Wochen und 7 Tage vorher), noch nicht ausgezahlter Bonus (am 1. des Monats), Vertragsvergleich (1. Juni) und „Abschlag prüfen“, wenn die Hochrechnung mehr als 10 % von der Vertragsannahme abweicht (am 15., März bis Dezember). Leer lassen = keine Hinweise.",
+        "description": "Optional. An die gewählten Geräte schickt die Integration morgens um 9 Uhr fällige Hinweise. Geräte leer lassen = keine Hinweise.",
         "data": {
-          "benachrichtigen": "Benachrichtigen über"
+          "benachrichtigen": "Benachrichtigen über",
+          "hinweise": "Welche Hinweise",
+          "vergleich_art": "Erinnerung zum Vertragsvergleich",
+          "vergleich_wochen": "Wochen vor der Kündigungsfrist",
+          "vergleich_datum": "Fester Tag (das Jahr zählt nicht)"
         },
         "data_description": {
-          "benachrichtigen": "Benachrichtigungsdienste, z. B. mobile_app_iphone aus der Home-Assistant-App."
+          "benachrichtigen": "Benachrichtigungsdienste, z. B. mobile_app_iphone aus der Home-Assistant-App.",
+          "hinweise": "Kündigungsfrist: 6 Wochen und 7 Tage vorher. Bonus: am 1. des Monats, solange ein fälliger Bonus fehlt. Abschlag: am 15. (März bis Dezember), wenn die Hochrechnung mehr als 10 % von der Vertragsannahme abweicht.",
+          "vergleich_art": "Vor der Kündigungsfrist: für jeden Vertrag einzeln, so viele Wochen vor seiner Frist. Fester Tag: einmal im Jahr am gewählten Tag.",
+          "vergleich_wochen": "Gilt bei „Vor der Kündigungsfrist“.",
+          "vergleich_datum": "Gilt bei „Fester Tag im Jahr“."
         }
       }
     },
@@ -163,6 +179,20 @@
         "strom": "Strom",
         "waermepumpe": "Wärmepumpe",
         "gas": "Gas"
+      }
+    },
+    "hinweise": {
+      "options": {
+        "kuendigung": "Kündigungsfrist naht",
+        "vergleich": "Neuen Vertrag suchen / Verträge vergleichen",
+        "bonus": "Bonus fehlt noch",
+        "abschlag": "Abschlag prüfen"
+      }
+    },
+    "vergleich_art": {
+      "options": {
+        "vor_frist": "Vor der Kündigungsfrist",
+        "datum": "Fester Tag im Jahr"
       }
     }
   },

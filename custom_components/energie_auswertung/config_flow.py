@@ -33,6 +33,15 @@ from homeassistant.helpers.selector import (
 
 from .const import (
     CONF_BENACHRICHTIGEN,
+    CONF_HINWEISE,
+    CONF_VERGLEICH_ART,
+    CONF_VERGLEICH_DATUM,
+    CONF_VERGLEICH_WOCHEN,
+    DEFAULT_VERGLEICH_DATUM,
+    DEFAULT_VERGLEICH_WOCHEN,
+    HINWEISE,
+    VERGLEICH_DATUM,
+    VERGLEICH_VOR_FRIST,
     CONF_BRENNWERT,
     CONF_EINSPEISUNG,
     CONF_GAS,
@@ -330,15 +339,34 @@ class _Schritte:
     async def async_step_benachrichtigungen(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        felder = (
+            CONF_BENACHRICHTIGEN,
+            CONF_HINWEISE,
+            CONF_VERGLEICH_ART,
+            CONF_VERGLEICH_WOCHEN,
+            CONF_VERGLEICH_DATUM,
+        )
+        vorgabe = self._vorgabe()
         if user_input is not None:
             self._daten[CONF_BENACHRICHTIGEN] = user_input.get(CONF_BENACHRICHTIGEN) or []
+            self._daten[CONF_HINWEISE] = user_input.get(CONF_HINWEISE) or []
+            self._daten[CONF_VERGLEICH_ART] = user_input.get(
+                CONF_VERGLEICH_ART, VERGLEICH_VOR_FRIST
+            )
+            self._daten[CONF_VERGLEICH_WOCHEN] = int(
+                user_input.get(CONF_VERGLEICH_WOCHEN, DEFAULT_VERGLEICH_WOCHEN)
+            )
+            self._daten[CONF_VERGLEICH_DATUM] = (
+                user_input.get(CONF_VERGLEICH_DATUM) or DEFAULT_VERGLEICH_DATUM
+            )
             return await self._async_fertig(self._daten)
         dienste = self._notify_dienste()
-        bisher = [d for d in self._vorgabe().get(CONF_BENACHRICHTIGEN) or []]
+        bisher = list(vorgabe.get(CONF_BENACHRICHTIGEN) or [])
         if not dienste:
-            # Kein Handy o. Ä. eingerichtet: Schritt überspringen, Auswahl behalten
-            if bisher:
-                self._daten[CONF_BENACHRICHTIGEN] = bisher
+            # Kein Handy o. Ä. eingerichtet: Schritt überspringen, Einstellungen behalten
+            for f in felder:
+                if f in vorgabe:
+                    self._daten[f] = vorgabe[f]
             return await self._async_fertig(self._daten)
         optionen = sorted(set(dienste) | set(bisher))
         schema = vol.Schema(
@@ -350,6 +378,38 @@ class _Schritte:
                         options=optionen, multiple=True, mode=SelectSelectorMode.DROPDOWN
                     )
                 ),
+                vol.Optional(
+                    CONF_HINWEISE, default=list(vorgabe.get(CONF_HINWEISE, HINWEISE))
+                ): SelectSelector(
+                    SelectSelectorConfig(
+                        options=HINWEISE,
+                        multiple=True,
+                        mode=SelectSelectorMode.LIST,
+                        translation_key="hinweise",
+                    )
+                ),
+                vol.Required(
+                    CONF_VERGLEICH_ART,
+                    default=vorgabe.get(CONF_VERGLEICH_ART, VERGLEICH_VOR_FRIST),
+                ): SelectSelector(
+                    SelectSelectorConfig(
+                        options=[VERGLEICH_VOR_FRIST, VERGLEICH_DATUM],
+                        mode=SelectSelectorMode.LIST,
+                        translation_key="vergleich_art",
+                    )
+                ),
+                vol.Required(
+                    CONF_VERGLEICH_WOCHEN,
+                    default=vorgabe.get(CONF_VERGLEICH_WOCHEN, DEFAULT_VERGLEICH_WOCHEN),
+                ): NumberSelector(
+                    NumberSelectorConfig(
+                        min=1, max=52, step=1, mode=NumberSelectorMode.BOX
+                    )
+                ),
+                vol.Required(
+                    CONF_VERGLEICH_DATUM,
+                    default=vorgabe.get(CONF_VERGLEICH_DATUM, DEFAULT_VERGLEICH_DATUM),
+                ): DateSelector(),
             }
         )
         return self.async_show_form(step_id="benachrichtigungen", data_schema=schema)
