@@ -280,6 +280,14 @@
     "karten_fehlen": {
       "title": "Dashboard cards missing",
       "description": "Required frontend cards are missing: {fehlend}. Please install them via the marketplace (HACS) and add them as resources."
+    },
+    "zaehler_sprung": {
+      "title": "Meter {zaehler}: spurious jump detected",
+      "description": "The meter `{entity_id}` briefly dropped (e.g. to 0) and came back {anzahl} times in the last {tage} days, most recently on {zeit}. Home Assistant treated this as a meter replacement and counted {menge} at once.\n\nEnergie-Auswertung removes such jumps from its figures, but the **HA energy dashboard** counts them twice. Fix: use a filtered meter (template in the documentation under “Häufige Fragen”).\n\nThis notice disappears by itself once there has been no jump for {tage} days."
+    },
+    "zaehler_still": {
+      "title": "Meter {zaehler} is not reporting",
+      "description": "The meter `{entity_id}` has not reported a new value since {seit}. Is the device (e.g. inverter, pulse counter) reachable? Consumption and costs are missing meanwhile.\n\nThis notice disappears by itself as soon as values arrive again."
     }
   },
   "exceptions": {

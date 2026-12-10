@@ -24,6 +24,7 @@ Home-Assistant-Integration für Energiekosten und Verbrauch: Verträge und Tarif
 - Sensoren für das HA-Energie-Dashboard (Vertrag aktuell, Preis aktuell)
 - Kündigungsfristen, offene Boni, Jahreswerte auch für vergangene Jahre
 - Benachrichtigungen aufs Handy: Kündigungsfrist naht, Bonus fehlt, Verträge vergleichen, Abschlag prüfen
+- Zählerprüfung: meldet unter „Reparaturen“ Scheinsprünge (Zähler fällt kurz auf 0) und Zähler, die keine Werte mehr liefern
 - PV: Eigenverbrauchsquote, Autarkiegrad, Amortisation
 - Zeitstrahl-Karte, Eingabe-Formulare und Dashboard-Strategie sind enthalten
 - Paperless-ngx optional: tägliche Übernahme der Tarife aus Dokumenten mit eigenen Feldern
@@ -171,6 +172,74 @@ Wird ein Dokument in Paperless gelöscht oder seine Energie-Felder geleert, lös
 **Regel „Paperless gewinnt“:** Hat ein Vertrag ein Paperless-Dokument, ist Paperless maßgeblich. Handeingaben an einem solchen Vertrag werden dorthin zurückgeschrieben, damit der nächste Sync sie nicht überschreibt. Aus Paperless stammende Werte lassen sich nicht im internen Speicher ändern. Ohne Dokument gilt der interne Speicher. Ist Paperless nicht (mehr) konfiguriert, werden Änderungen nur lokal gespeichert. Schlägt der Abruf fehl, bleiben die gespeicherten Daten unverändert und eine Reparatur-Meldung erscheint.
 
 Der Token liegt im Config Entry und wird nie geloggt. In Diagnose-Downloads sind Token, URL, MaLo-ID und Zählernummer geschwärzt.
+
+## Häufige Fragen
+
+<details>
+<summary><b>Unter „Reparaturen“ steht „Scheinsprung erkannt“. Was heißt das?</b></summary>
+
+Ein Gesamtzähler ist kurz abgefallen, meist auf 0, und danach auf den alten Stand zurückgekehrt. Das passiert z. B. beim Neustart eines Wechselrichters. Home Assistant hält das für einen neuen Zähler und zählt den kompletten Zählerstand ein zweites Mal.
+
+- Die **Energie-Auswertung** erkennt das und rechnet solche Sprünge heraus. Ihre Werte stimmen.
+- Das **HA-Energie-Dashboard** zählt den Sprung aber mit, dort steht dann z. B. ein Tag mit 3.000 kWh.
+
+Abhilfe ist ein gefilterter Zähler, der nur steigende Werte übernimmt. In die `configuration.yaml` (oder eine eingebundene Datei unter `template:`) eintragen, `sensor.mein_zaehler_total` durch den eigenen Zähler ersetzen und Home Assistant neu starten:
+
+```yaml
+template:
+  - triggers:
+      - trigger: state
+        entity_id: sensor.mein_zaehler_total
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: template
+        value_template: "{{ states('sensor.mein_zaehler_total') | float(0) > 0 }}"
+    sensor:
+      - name: Mein Zähler gefiltert
+        unique_id: mein_zaehler_gefiltert
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        state: >
+          {% set neu = states('sensor.mein_zaehler_total') | float(0) %}
+          {% set alt = this.state | float(0) %}
+          {% if alt == 0 %}{{ neu }}
+          {% elif neu > alt and neu - alt < 100 %}{{ neu }}
+          {% else %}{{ alt }}{% endif %}
+```
+
+Den gefilterten Sensor dann im HA-Energie-Dashboard statt des Originals verwenden. Sprünge, die schon in der Statistik stehen, lassen sich unter **Entwicklerwerkzeuge → Statistik** (Symbol „Summe anpassen“) korrigieren. Der Hinweis verschwindet von selbst, wenn 7 Tage lang kein Sprung mehr auftritt.
+
+</details>
+
+<details>
+<summary><b>„Zähler liefert keine Werte“: Was ist kaputt?</b></summary>
+
+Der Zähler hat seit über 3 Tagen keinen neuen Wert gemeldet oder ist nicht verfügbar. Meist ist das Gerät offline (Wechselrichter, WLAN-Steckdose, Impulszähler). Solange fehlen Verbrauch und Kosten für diese Zeit. Der Hinweis verschwindet, sobald wieder Werte kommen.
+
+</details>
+
+<details>
+<summary><b>Warum weichen die Kosten von meiner Jahresrechnung ab?</b></summary>
+
+Die Integration rechnet mit dem, was Home Assistant gemessen hat, und mit den Preisen aus dem Vertrag. Abweichungen entstehen durch fehlende Messwerte (Zähler offline), einen Zähler, der etwas anders misst als der des Netzbetreibers, oder beim Gas durch einen anderen Brennwert. Für vergangene Jahre lässt sich der echte Wert aus der Rechnung als **Ist-Wert** eintragen, er hat dann Vorrang.
+
+</details>
+
+<details>
+<summary><b>Ich bekomme keine Benachrichtigungen.</b></summary>
+
+Unter **Konfigurieren → Benachrichtigungen** prüfen, ob ein Gerät gewählt und der Hinweis angekreuzt ist. Hinweise kommen nur an dem Tag, an dem sie fällig sind, immer um 9 Uhr. Für „Kündigungsfrist naht“ muss beim Vertrag die Kündigungsfrist eingetragen sein.
+
+</details>
+
+<details>
+<summary><b>Brauche ich Paperless?</b></summary>
+
+Nein. Verträge, Boni und Ist-Werte lassen sich auch über die Formulare im Dashboard eintragen. Paperless spart nur das Abtippen.
+
+</details>
 
 ## Was nicht unterstützt wird
 

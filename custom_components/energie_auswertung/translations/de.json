@@ -280,6 +280,14 @@
     "karten_fehlen": {
       "title": "Dashboard-Karten fehlen",
       "description": "Für das Dashboard fehlen Frontend-Karten: {fehlend}. Bitte über den Marketplace (HACS) installieren und als Ressource einbinden."
+    },
+    "zaehler_sprung": {
+      "title": "Zähler {zaehler}: Scheinsprung erkannt",
+      "description": "Der Zähler `{entity_id}` ist in den letzten {tage} Tagen {anzahl}-mal kurz abgefallen (z. B. auf 0) und wieder hochgekommen, zuletzt am {zeit}. Home Assistant hat das als Zählerwechsel gewertet und dabei {menge} auf einmal gezählt.\n\nDie Energie-Auswertung rechnet solche Sprünge heraus. Das **HA-Energie-Dashboard** zählt sie aber doppelt. Abhilfe: einen gefilterten Zähler verwenden (Vorlage in der Anleitung unter „Häufige Fragen“).\n\nDer Hinweis verschwindet von selbst, wenn {tage} Tage lang kein Sprung mehr auftritt."
+    },
+    "zaehler_still": {
+      "title": "Zähler {zaehler} liefert keine Werte",
+      "description": "Der Zähler `{entity_id}` hat seit {seit} keinen neuen Wert geliefert. Ist das Gerät (z. B. Wechselrichter, Impulszähler) erreichbar? Solange fehlen Verbrauch und Kosten.\n\nDer Hinweis verschwindet von selbst, sobald wieder Werte kommen."
     }
   },
   "exceptions": {

@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from homeassistant.components.frontend import add_extra_js_url
@@ -15,7 +15,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.event import async_track_time_change, async_track_time_interval
 from homeassistant.helpers.start import async_at_started
 from homeassistant.loader import async_get_integration
 
@@ -32,8 +32,10 @@ from .paperless import async_paperless_sync
 from .repairs import ISSUE_KARTEN, ISSUE_PAPERLESS, pruefe_karten
 from .services import async_setup_services
 from .store import EnergieStore
+from .zaehlerpruefung import async_zaehler_pruefen, zaehler_issues_loeschen
 
 _LOGGER = logging.getLogger(__name__)
+PRUEF_INTERVALL = timedelta(hours=1)
 
 PLATFORMS = [Platform.SENSOR]
 
@@ -120,8 +122,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnergieConfigEntry) -> b
             async_track_time_change(hass, _hinweise, hour=9, minute=0, second=0)
         )
 
+    async def _pruefen(_jetzt=None) -> None:
+        await async_zaehler_pruefen(hass, entry)
+
+    entry.async_on_unload(async_track_time_interval(hass, _pruefen, PRUEF_INTERVALL))
+
     async def _karten(_hass: HomeAssistant) -> None:
         await pruefe_karten(hass)
+        await _pruefen()
 
     entry.async_on_unload(async_at_started(hass, _karten))
     entry.async_on_unload(entry.add_update_listener(_optionen_geaendert))
@@ -143,3 +151,4 @@ async def async_remove_entry(hass: HomeAssistant, entry: EnergieConfigEntry) -> 
     await EnergieStore(hass, entry.entry_id).async_remove()
     for issue in (ISSUE_PAPERLESS, ISSUE_KARTEN):
         ir.async_delete_issue(hass, DOMAIN, issue)
+    zaehler_issues_loeschen(hass)

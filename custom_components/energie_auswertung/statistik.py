@@ -43,7 +43,10 @@ async def gas_einheit(hass: HomeAssistant, entity_id: str) -> str:
 
 
 def bereinigte_aenderungen(
-    zeilen: list[dict], toleranz: float, entity_id: str = ""
+    zeilen: list[dict],
+    toleranz: float,
+    entity_id: str = "",
+    funde: list[tuple[float, float, float]] | None = None,
 ) -> list[tuple[float, float]]:
     """Stündliche Änderungen ohne Scheinsprünge durch kurz auf 0 fallende Zähler.
 
@@ -54,7 +57,8 @@ def bereinigte_aenderungen(
     mehr Änderung meldet als der Stand gestiegen ist. Echte Zählerwechsel und
     täglich zurückgesetzte Zähler steigen danach langsam und bleiben unberührt.
 
-    Rückgabe: Liste (start_ts, änderung).
+    Rückgabe: Liste (start_ts, änderung). Gefundene Scheinsprünge hängt die
+    Funktion als (start_ts, gemeldete Änderung, echte Änderung) an ``funde`` an.
     """
     ergebnis: list[tuple[float, float]] = []
     vorher: float | None = None  # Stand der vorigen Stunde
@@ -85,6 +89,8 @@ def bereinigte_aenderungen(
                     round(echt, 3),
                     round(aenderung, 3),
                 )
+                if funde is not None:
+                    funde.append((zeile["start"], aenderung, echt))
                 aenderung = echt
         ergebnis.append((zeile["start"], aenderung))
         if stand is not None:
