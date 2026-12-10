@@ -791,7 +791,7 @@ function apexJahre(titel, apex, series, extra = {}) {
     header: { show: true, title: titel, show_states: false },
     apex_config: {
       // Ein Strich je Jahr; sonst wiederholt ApexCharts bei wenigen Jahren die Jahreszahl
-      xaxis: { labels: { format: "yyyy" }, tickAmount: JAHRE_SPANNE },
+      xaxis: { labels: { format: "yyyy", hideOverlappingLabels: false, style: { fontSize: "11px" } }, tickAmount: JAHRE_SPANNE },
       legend: { show: true, position: "top" },
       grid: { borderColor: "rgba(128,128,128,0.15)" },
       tooltip: { x: { format: "yyyy" } },
@@ -866,7 +866,9 @@ function verbrauchDiagramm(jw, sparten, pv) {
   return apexJahre(gas && series.length > 1 ? "Verbrauch (kWh) · Strom/PV links · Gas rechts" : "Verbrauch (kWh)", {
     plotOptions: { bar: { borderRadius: 6, columnWidth: "75%" } },
     dataLabels: { enabled: false },
-  }, series, { yaxis: [achse("strom", false), ...(gas ? [achse("gas", series.length > 1)] : [])] });
+  }, series, {
+    yaxis: [achse("strom", false), ...(gas ? [achse("gas", series.length > 1)] : [])],
+  });
 }
 
 /** Jinja: Vertrag einer Sparte, der im Jahr (heute + d) beginnt. */
