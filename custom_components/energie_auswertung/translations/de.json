@@ -59,7 +59,7 @@
           "benachrichtigen": "Benachrichtigen über"
         },
         "data_description": {
-          "benachrichtigen": "Benachrichtigungsdienste, z. B. mobile_app_<handy> aus der Home-Assistant-App."
+          "benachrichtigen": "Benachrichtigungsdienste, z. B. mobile_app_iphone aus der Home-Assistant-App."
         }
       }
     },
@@ -132,7 +132,7 @@
           "benachrichtigen": "Benachrichtigen über"
         },
         "data_description": {
-          "benachrichtigen": "Benachrichtigungsdienste, z. B. mobile_app_<handy> aus der Home-Assistant-App."
+          "benachrichtigen": "Benachrichtigungsdienste, z. B. mobile_app_iphone aus der Home-Assistant-App."
         }
       }
     },

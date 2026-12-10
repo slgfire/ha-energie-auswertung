@@ -59,7 +59,7 @@
           "benachrichtigen": "Notify via"
         },
         "data_description": {
-          "benachrichtigen": "Notify services, e.g. mobile_app_<phone> from the Home Assistant app."
+          "benachrichtigen": "Notify services, e.g. mobile_app_iphone from the Home Assistant app."
         }
       }
     },
@@ -132,7 +132,7 @@
           "benachrichtigen": "Notify via"
         },
         "data_description": {
-          "benachrichtigen": "Notify services, e.g. mobile_app_<phone> from the Home Assistant app."
+          "benachrichtigen": "Notify services, e.g. mobile_app_iphone from the Home Assistant app."
         }
       }
     },
