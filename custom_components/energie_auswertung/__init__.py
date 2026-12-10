@@ -19,8 +19,15 @@ from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.start import async_at_started
 from homeassistant.loader import async_get_integration
 
-from .const import CONF_PAPERLESS_TOKEN, CONF_PAPERLESS_URL, DOMAIN, konfig
+from .const import (
+    CONF_BENACHRICHTIGEN,
+    CONF_PAPERLESS_TOKEN,
+    CONF_PAPERLESS_URL,
+    DOMAIN,
+    konfig,
+)
 from .coordinator import EnergieCoordinator
+from .hinweise import async_hinweise_senden
 from .paperless import async_paperless_sync
 from .repairs import ISSUE_KARTEN, ISSUE_PAPERLESS, pruefe_karten
 from .services import async_setup_services
@@ -103,6 +110,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnergieConfigEntry) -> b
         )
     else:
         ir.async_delete_issue(hass, DOMAIN, ISSUE_PAPERLESS)
+
+    if k.get(CONF_BENACHRICHTIGEN):
+
+        async def _hinweise(_jetzt) -> None:
+            await async_hinweise_senden(hass, entry)
+
+        entry.async_on_unload(
+            async_track_time_change(hass, _hinweise, hour=9, minute=0, second=0)
+        )
 
     async def _karten(_hass: HomeAssistant) -> None:
         await pruefe_karten(hass)

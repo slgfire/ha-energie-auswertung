@@ -51,6 +51,16 @@
           "paperless_url": "URL",
           "paperless_token": "API-Token"
         }
+      },
+      "benachrichtigungen": {
+        "title": "Benachrichtigungen",
+        "description": "Optional. An die gewählten Geräte schickt die Integration morgens um 9 Uhr Hinweise: Kündigungsfrist (6 Wochen und 7 Tage vorher), noch nicht ausgezahlter Bonus (am 1. des Monats), Vertragsvergleich (1. Juni) und „Abschlag prüfen“, wenn die Hochrechnung mehr als 10 % von der Vertragsannahme abweicht (am 15., März bis Dezember). Leer lassen = keine Hinweise.",
+        "data": {
+          "benachrichtigen": "Benachrichtigen über"
+        },
+        "data_description": {
+          "benachrichtigen": "Benachrichtigungsdienste, z. B. mobile_app_<handy> aus der Home-Assistant-App."
+        }
       }
     },
     "error": {
@@ -113,6 +123,16 @@
           "paperless_verbinden": "Paperless verbinden",
           "paperless_url": "URL",
           "paperless_token": "API-Token"
+        }
+      },
+      "benachrichtigungen": {
+        "title": "Benachrichtigungen",
+        "description": "Optional. An die gewählten Geräte schickt die Integration morgens um 9 Uhr Hinweise: Kündigungsfrist (6 Wochen und 7 Tage vorher), noch nicht ausgezahlter Bonus (am 1. des Monats), Vertragsvergleich (1. Juni) und „Abschlag prüfen“, wenn die Hochrechnung mehr als 10 % von der Vertragsannahme abweicht (am 15., März bis Dezember). Leer lassen = keine Hinweise.",
+        "data": {
+          "benachrichtigen": "Benachrichtigen über"
+        },
+        "data_description": {
+          "benachrichtigen": "Benachrichtigungsdienste, z. B. mobile_app_<handy> aus der Home-Assistant-App."
         }
       }
     },

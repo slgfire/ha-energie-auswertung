@@ -32,6 +32,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
+    CONF_BENACHRICHTIGEN,
     CONF_BRENNWERT,
     CONF_EINSPEISUNG,
     CONF_GAS,
@@ -269,7 +270,7 @@ class _Schritte:
             for k in (CONF_PAPERLESS_URL, CONF_PAPERLESS_TOKEN):
                 self._daten.pop(k, None)
             if not user_input.get(CONF_PAPERLESS_VERBINDEN):
-                return await self._async_fertig(self._daten)
+                return await self.async_step_benachrichtigungen()
             url = url_normalisieren(user_input.get(CONF_PAPERLESS_URL) or "")
             # Leeres Token: bestehendes behalten (wird nie angezeigt), aber nur für
             # dieselbe URL; ein alter Token geht nie an einen anderen Server.
@@ -295,7 +296,7 @@ class _Schritte:
                 else:
                     self._daten[CONF_PAPERLESS_URL] = url
                     self._daten[CONF_PAPERLESS_TOKEN] = token
-                    return await self._async_fertig(self._daten)
+                    return await self.async_step_benachrichtigungen()
         url_vorgabe = (user_input or {}).get(CONF_PAPERLESS_URL) or vorgabe.get(
             CONF_PAPERLESS_URL
         )
@@ -318,6 +319,40 @@ class _Schritte:
             }
         )
         return self.async_show_form(step_id="paperless", data_schema=schema, errors=fehler)
+
+    def _notify_dienste(self) -> list[str]:
+        """Benachrichtigungsdienste, an die Hinweise gehen können (z. B. Handy-App)."""
+        ohne = {"persistent_notification", "send_message"}
+        return sorted(
+            d for d in self.hass.services.async_services_for_domain("notify") if d not in ohne
+        )
+
+    async def async_step_benachrichtigungen(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            self._daten[CONF_BENACHRICHTIGEN] = user_input.get(CONF_BENACHRICHTIGEN) or []
+            return await self._async_fertig(self._daten)
+        dienste = self._notify_dienste()
+        bisher = [d for d in self._vorgabe().get(CONF_BENACHRICHTIGEN) or []]
+        if not dienste:
+            # Kein Handy o. Ä. eingerichtet: Schritt überspringen, Auswahl behalten
+            if bisher:
+                self._daten[CONF_BENACHRICHTIGEN] = bisher
+            return await self._async_fertig(self._daten)
+        optionen = sorted(set(dienste) | set(bisher))
+        schema = vol.Schema(
+            {
+                vol.Optional(
+                    CONF_BENACHRICHTIGEN, description={"suggested_value": bisher}
+                ): SelectSelector(
+                    SelectSelectorConfig(
+                        options=optionen, multiple=True, mode=SelectSelectorMode.DROPDOWN
+                    )
+                ),
+            }
+        )
+        return self.async_show_form(step_id="benachrichtigungen", data_schema=schema)
 
 
 class EnergieConfigFlow(_Schritte, ConfigFlow, domain=DOMAIN):

@@ -51,6 +51,16 @@
           "paperless_url": "URL",
           "paperless_token": "API-Token"
         }
+      },
+      "benachrichtigungen": {
+        "title": "Notifications",
+        "description": "Optional. The integration sends reminders at 9 am to the selected devices: notice period (6 weeks and 7 days before), unpaid bonus (on the 1st of the month), contract comparison (June 1st) and “check instalment” when the projection deviates more than 10 % from the contract estimate (on the 15th, March to December). Leave empty for no notifications.",
+        "data": {
+          "benachrichtigen": "Notify via"
+        },
+        "data_description": {
+          "benachrichtigen": "Notify services, e.g. mobile_app_<phone> from the Home Assistant app."
+        }
       }
     },
     "error": {
@@ -113,6 +123,16 @@
           "paperless_verbinden": "Connect Paperless",
           "paperless_url": "URL",
           "paperless_token": "API-Token"
+        }
+      },
+      "benachrichtigungen": {
+        "title": "Notifications",
+        "description": "Optional. The integration sends reminders at 9 am to the selected devices: notice period (6 weeks and 7 days before), unpaid bonus (on the 1st of the month), contract comparison (June 1st) and “check instalment” when the projection deviates more than 10 % from the contract estimate (on the 15th, March to December). Leave empty for no notifications.",
+        "data": {
+          "benachrichtigen": "Notify via"
+        },
+        "data_description": {
+          "benachrichtigen": "Notify services, e.g. mobile_app_<phone> from the Home Assistant app."
         }
       }
     },

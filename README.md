@@ -23,6 +23,7 @@ Home-Assistant-Integration für Energiekosten und Verbrauch: Verträge und Tarif
 - Mehrere Verträge pro Jahr und Sparte (Preisanpassung, Anbieterwechsel), Kosten monatlich und tagesanteilig
 - Sensoren für das HA-Energie-Dashboard (Vertrag aktuell, Preis aktuell)
 - Kündigungsfristen, offene Boni, Jahreswerte auch für vergangene Jahre
+- Benachrichtigungen aufs Handy: Kündigungsfrist naht, Bonus fehlt, Verträge vergleichen, Abschlag prüfen
 - PV: Eigenverbrauchsquote, Autarkiegrad, Amortisation
 - Zeitstrahl-Karte, Eingabe-Formulare und Dashboard-Strategie sind enthalten
 - Paperless-ngx optional: tägliche Übernahme der Tarife aus Dokumenten mit eigenen Feldern
@@ -52,6 +53,20 @@ Home-Assistant-Integration für Energiekosten und Verbrauch: Verträge und Tarif
 5. **Wärmepumpe** (falls gewählt): Zähler und Art (eigener Zähler oder Zwischenzähler).
 6. **Gas** (falls gewählt): Gaszähler, Brennwert und Zustandszahl für die Umrechnung von m³ in kWh. Die Einheit wird aus der Statistik erkannt.
 7. **Paperless** (optional): URL und API-Token. Die Verbindung wird geprüft.
+8. **Benachrichtigungen** (optional): ein oder mehrere Geräte, z. B. `mobile_app_<dein_handy>` aus der Home-Assistant-App. Der Schritt erscheint nur, wenn es Benachrichtigungsdienste gibt.
+
+### Benachrichtigungen
+
+Jeden Morgen um 9 Uhr prüft die Integration, ob ein Hinweis fällig ist, und schickt ihn an die gewählten Geräte:
+
+| Hinweis | Wann |
+|---|---|
+| Kündigungsfrist naht | 6 Wochen und 7 Tage vor der nächsten Kündigungsfrist |
+| Bonus fehlt noch | am 1. jedes Monats, solange ein fälliger Bonus nicht als ausgezahlt eingetragen ist |
+| Energieverträge vergleichen | am 1. Juni, mit aktuellem Anbieter und Effektivpreis je Sparte |
+| Abschlag prüfen | am 15. (März bis Dezember), wenn die Jahreshochrechnung einer Sparte mehr als 10 % von der Annahme im Vertrag abweicht |
+
+Eigene Automationen sind dafür nicht nötig. Wer andere Zeitpunkte will, lässt das Feld leer und baut sich Automationen auf die Sensoren (z. B. Attribut `tage` von „Nächste Kündigung“).
 
 Alles lässt sich später unter **Konfigurieren** ändern. Ein leeres Token-Feld lässt das gespeicherte Token unverändert. Es gibt nur eine Instanz.
 

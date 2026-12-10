@@ -16,6 +16,7 @@ CONF_BRENNWERT = "brennwert"
 CONF_ZUSTANDSZAHL = "zustandszahl"
 CONF_PAPERLESS_URL = "paperless_url"
 CONF_PAPERLESS_TOKEN = "paperless_token"
+CONF_BENACHRICHTIGEN = "benachrichtigen"  # Liste von notify-Diensten, z. B. "mobile_app_iphone"
 
 WP_ART_EIGENER_ZAEHLER = "eigener_zaehler"
 WP_ART_ZWISCHENZAEHLER = "zwischenzaehler"
