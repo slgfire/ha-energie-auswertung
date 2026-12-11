@@ -496,9 +496,10 @@ def sync_in_store(
 async def async_paperless_sync(hass: HomeAssistant, entry) -> SyncErgebnis:
     """Sync ausführen.
 
-    Jeder Fehler (Auth/Verbindung/Timeout/unerwartete Antwort): Store bleibt
-    unverändert, Issue `paperless_fehler` wird angelegt und die Ausnahme erneut
-    geworfen. Erfolg: Issue wird gelöscht.
+    Jeder Fehler: Store bleibt unverändert und die Ausnahme wird erneut geworfen.
+    Ungültiger Token startet die erneute Anmeldung (Reauth), andere Fehler
+    (Verbindung/Timeout/unerwartete Antwort) legen das Issue `paperless_fehler` an.
+    Erfolg: Issue wird gelöscht.
     """
     from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -523,7 +524,12 @@ async def async_paperless_sync(hass: HomeAssistant, entry) -> SyncErgebnis:
     except Exception as err:  # noqa: BLE001 - jeder Fehler: Issue, Store bleibt unverändert
         name = type(err).__name__
         _LOGGER.error("Paperless-Sync fehlgeschlagen: %s", name)
-        async_fehler_melden(hass, name)
+        if isinstance(err, PaperlessAuthFehler):
+            # Token ungültig: HA fragt über die Integrationsseite nach einem neuen
+            async_fehler_zuruecksetzen(hass)
+            entry.async_start_reauth(hass)
+        else:
+            async_fehler_melden(hass, name)
         await _merken(laufzeit, {"ok": False, "fehler": name}, erfolg=False)
         raise
     if erg.geaendert:

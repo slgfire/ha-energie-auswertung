@@ -69,6 +69,13 @@
           "vergleich_wochen": "Gilt bei „Vor der Kündigungsfrist“.",
           "vergleich_datum": "Gilt bei „Fester Tag im Jahr“."
         }
+      },
+      "reauth_confirm": {
+        "title": "Paperless-Token erneuern",
+        "description": "Paperless ({url}) lehnt den gespeicherten API-Token ab. Erzeuge in Paperless unter Profil einen neuen Token und trage ihn hier ein.",
+        "data": {
+          "paperless_token": "API-Token"
+        }
       }
     },
     "error": {
@@ -78,7 +85,8 @@
       "token_erforderlich": "Die Paperless-URL wurde geändert: bitte den Token erneut eingeben."
     },
     "abort": {
-      "single_instance_allowed": "Es ist nur eine Instanz erlaubt."
+      "single_instance_allowed": "Es ist nur eine Instanz erlaubt.",
+      "reauth_successful": "Der neue Paperless-Token ist gespeichert."
     }
   },
   "options": {

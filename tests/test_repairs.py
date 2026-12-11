@@ -62,3 +62,14 @@ async def test_yaml_modus_kein_issue(hass):
 async def test_ohne_lovelace_kein_issue(hass):
     await pruefe_karten(hass)
     assert _issue(hass) is None
+
+
+async def test_fehler_beim_laden_kein_issue(hass):
+    _lovelace(hass, [])
+
+    async def _kaputt():
+        raise RuntimeError("kaputt")
+
+    hass.data[LOVELACE_DATA].resources.async_get_info = _kaputt
+    await pruefe_karten(hass)
+    assert _issue(hass) is None

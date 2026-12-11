@@ -1,0 +1,83 @@
+{
+  "entity": {
+    "sensor": {
+      "strom_vertrag_aktuell": {
+        "default": "mdi:file-document-outline"
+      },
+      "strom_preis_aktuell": {
+        "default": "mdi:cash"
+      },
+      "strom_effektivpreis_jahr": {
+        "default": "mdi:cash-multiple"
+      },
+      "waermepumpe_vertrag_aktuell": {
+        "default": "mdi:file-document-outline"
+      },
+      "waermepumpe_preis_aktuell": {
+        "default": "mdi:cash"
+      },
+      "waermepumpe_effektivpreis_jahr": {
+        "default": "mdi:cash-multiple"
+      },
+      "gas_vertrag_aktuell": {
+        "default": "mdi:file-document-outline"
+      },
+      "gas_preis_aktuell": {
+        "default": "mdi:cash"
+      },
+      "gas_effektivpreis_jahr": {
+        "default": "mdi:cash-multiple"
+      },
+      "kuendigung_naechste": {
+        "default": "mdi:calendar-alert"
+      },
+      "bonus_offen": {
+        "default": "mdi:gift-outline"
+      },
+      "vertraege": {
+        "default": "mdi:file-document-multiple-outline"
+      },
+      "jahreswerte": {
+        "default": "mdi:calendar-range"
+      },
+      "pv_eigenverbrauchsquote_jahr": {
+        "default": "mdi:solar-power"
+      },
+      "pv_autarkiegrad_jahr": {
+        "default": "mdi:home-lightning-bolt"
+      },
+      "pv_amortisation": {
+        "default": "mdi:cash-check"
+      },
+      "waermepumpe_anteil_stromkosten": {
+        "default": "mdi:heat-pump"
+      },
+      "paperless_sync": {
+        "default": "mdi:file-sync-outline"
+      }
+    }
+  },
+  "services": {
+    "vertrag_eintragen": {
+      "service": "mdi:file-document-edit-outline"
+    },
+    "ist_wert_eintragen": {
+      "service": "mdi:counter"
+    },
+    "bonus_erhalten": {
+      "service": "mdi:gift-outline"
+    },
+    "vertrag_gekuendigt": {
+      "service": "mdi:file-cancel-outline"
+    },
+    "vertrag_loeschen": {
+      "service": "mdi:file-remove-outline"
+    },
+    "paperless_sync": {
+      "service": "mdi:file-sync-outline"
+    },
+    "paperless_felder_anlegen": {
+      "service": "mdi:form-textbox"
+    }
+  }
+}

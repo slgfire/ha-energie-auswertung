@@ -23,7 +23,7 @@ Home-Assistant-Integration für Energiekosten und Verbrauch: Verträge und Tarif
 
 - Kosten Jahr bisher, Prognose und Effektivpreis je Sparte aus der Langzeitstatistik deiner Zähler
 - Mehrere Verträge pro Jahr und Sparte (Preisanpassung, Anbieterwechsel), Kosten monatlich und tagesanteilig
-- Sensoren für das HA-Energie-Dashboard (Vertrag aktuell, Preis aktuell)
+- Sensoren für das HA-Energie-Dashboard (Preis aktuell je Sparte)
 - Kündigungsfristen, offene Boni, Jahreswerte auch für vergangene Jahre
 - Benachrichtigungen aufs Handy: Kündigungsfrist naht, Bonus fehlt, Verträge vergleichen, Abschlag prüfen
 - Zählerprüfung: meldet unter „Reparaturen“ Scheinsprünge (Zähler fällt kurz auf 0) und Zähler, die keine Werte mehr liefern
@@ -71,6 +71,20 @@ Jeden Morgen um 9 Uhr prüft die Integration, ob ein Hinweis fällig ist, und sc
 
 Die Texte folgen der Sprache von Home Assistant (Deutsch oder Englisch). Eigene Automationen sind dafür nicht nötig. Wer andere Zeitpunkte will, wählt kein Gerät aus und baut sich Automationen auf die Sensoren (z. B. Attribut `tage` von „Nächste Kündigung“).
 
+### Wie oft wird aktualisiert?
+
+- **Kosten, Prognosen, Preise:** alle 15 Minuten aus der Langzeitstatistik und sofort nach jeder Eingabe über die Formulare oder Aktionen.
+- **Paperless:** täglich um 3:30 Uhr und auf Knopfdruck (`paperless_sync`).
+- **Benachrichtigungen:** täglich um 9 Uhr.
+- **Zählerprüfung:** beim Start und danach stündlich.
+
+### Sensoren
+
+Die Integration legt ein Gerät **Energie-Auswertung** an. Die meisten Sensoren sind sofort aktiv. Zwei Ausnahmen:
+
+- **„… Vertrag aktuell“** (Anbieter und Tarif als Text) ist bei neuen Installationen ausgeblendet, weil das Dashboard den Vertrag ohnehin zeigt. Bei Bedarf auf der Geräteseite aktivieren.
+- **Verträge, Jahreswerte, Paperless-Sync** stehen unter **Diagnose**. Sie tragen die Daten für das Dashboard in ihren Attributen und sind für eigene Karten selten nützlich.
+
 ## Dashboard anlegen
 
 Die Integration liefert die Dashboard-Strategie `custom:energie-auswertung` mit.
@@ -115,6 +129,8 @@ Statt Verträge von Hand einzutragen, kannst du Tarifdokumente in Paperless pfle
 1. In Paperless oben rechts auf deinen Benutzer klicken → **Mein Profil**.
 2. Bei **API-Auth-Token** auf das Pfeil-Symbol (Token erzeugen) klicken und den Token kopieren.
 3. In Home Assistant bei der Integration unter **Konfigurieren → Paperless** die Adresse von Paperless eintragen, so wie du sie im Browser aufrufst (z. B. `http://paperless.local:8000`, ohne `/api`), und den Token einfügen.
+
+Wird der Token später ungültig (z. B. neu erzeugt), meldet Home Assistant das unter **Einstellungen → Geräte & Dienste** mit „Erneute Authentifizierung erforderlich“. Dort den neuen Token eintragen, fertig.
 
 Der Benutzer braucht Leserechte auf die Energie-Dokumente. Für **Paperless-Felder anlegen** muss er außerdem benutzerdefinierte Felder anlegen dürfen, und damit Handeingaben zurückgeschrieben werden können, Dokumente bearbeiten dürfen. Ein Tag ist nicht nötig: Die Integration erkennt ihre Dokumente an den `Energie: `-Feldern.
 
@@ -169,6 +185,41 @@ Wird ein Dokument in Paperless gelöscht oder seine Energie-Felder geleert, lös
 **Regel „Paperless gewinnt“:** Hat ein Vertrag ein Paperless-Dokument, ist Paperless maßgeblich. Handeingaben an einem solchen Vertrag werden dorthin zurückgeschrieben, damit der nächste Sync sie nicht überschreibt. Aus Paperless stammende Werte lassen sich nicht im internen Speicher ändern. Ohne Dokument gilt der interne Speicher. Ist Paperless nicht (mehr) konfiguriert, werden Änderungen nur lokal gespeichert. Schlägt der Abruf fehl, bleiben die gespeicherten Daten unverändert und eine Reparatur-Meldung erscheint.
 
 Der Token liegt im Config Entry und wird nie geloggt. In Diagnose-Downloads sind Token, URL, MaLo-ID und Zählernummer geschwärzt.
+
+## Beispiel-Automationen
+
+Die Entity-IDs unten gelten für eine deutschsprachige Installation. Deine stehen auf der Geräteseite der Integration.
+
+**Jahreskosten Strom laufen aus dem Ruder:**
+
+```yaml
+alias: "Strom: Jahresprognose über Budget"
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.energie_auswertung_strom_kosten_jahr_prognose
+    above: 1200
+actions:
+  - action: notify.mobile_app_mein_handy
+    data:
+      title: "⚡ Strom über Budget"
+      message: "Prognose: {{ states('sensor.energie_auswertung_strom_kosten_jahr_prognose') }} €"
+```
+
+**Eigene Erinnerung 30 Tage vor der nächsten Kündigungsfrist** (zusätzlich zu den eingebauten 6 Wochen und 7 Tagen):
+
+```yaml
+alias: "Kündigungsfrist in 30 Tagen"
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.energie_auswertung_nachste_kundigung
+    attribute: tage
+    below: 31
+actions:
+  - action: notify.mobile_app_mein_handy
+    data:
+      title: "📅 Kündigungsfrist"
+      message: "Noch {{ state_attr('sensor.energie_auswertung_nachste_kundigung', 'tage') }} Tage bis {{ states('sensor.energie_auswertung_nachste_kundigung') }}."
+```
 
 ## Häufige Fragen
 
@@ -237,6 +288,14 @@ Unter **Konfigurieren → Benachrichtigungen** prüfen, ob ein Gerät gewählt u
 Nein. Verträge, Boni und Ist-Werte lassen sich auch über die Formulare im Dashboard eintragen. Paperless spart nur das Abtippen.
 
 </details>
+
+## Entfernen
+
+1. **Einstellungen → Geräte & Dienste → Energie-Auswertung** → Menü (drei Punkte) → **Löschen**. Damit verschwinden Sensoren, Gerät und Reparatur-Hinweise. Die eingetragenen Verträge und Ist-Werte werden ebenfalls gelöscht.
+2. Das Dashboard „Energiekosten“ unter **Einstellungen → Dashboards** löschen, falls angelegt.
+3. Wer die Integration ganz loswerden will: im **Marketplace** bei Energie-Auswertung → **Entfernen**, danach Home Assistant neu starten.
+
+Paperless bleibt unberührt. Die `Energie: `-Felder an den Dokumenten bleiben stehen und können dort gelöscht werden.
 
 ## Was nicht unterstützt wird
 

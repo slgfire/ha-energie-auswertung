@@ -209,3 +209,47 @@ def test_englische_texte():
     ((titel, text),) = faellige_hinweise(_erg(date(2026, 3, 15), sparten=sparten), en=True)
     assert titel == "⚡ Check instalment (Electricity)"
     assert text == "Electricity projection 2,500 kWh vs. contract estimate 2,000 kWh (+25.0 %)."
+
+
+def test_ungueltiges_vergleichsdatum_nimmt_1_juni():
+    sparten = {"strom": _sparte(_vertrag("strom"))}
+    k = {CONF_VERGLEICH_ART: "datum", CONF_VERGLEICH_DATUM: "kaputt"}
+    assert faellige_hinweise(_erg(date(2027, 6, 1), sparten=sparten), k=k)
+    assert not faellige_hinweise(_erg(date(2027, 6, 2), sparten=sparten), k=k)
+
+
+def test_abschlag_ohne_annahme_kein_hinweis():
+    sparten = {"gas": _sparte(_vertrag(annahme_kwh=None), prognose=99999)}
+    assert not faellige_hinweise(_erg(date(2026, 3, 15), sparten=sparten), k=NUR("abschlag"))
+
+
+async def test_senden_ohne_ziele_und_bei_fehler(setup_umgebung, freezer, caplog):
+    from homeassistant.exceptions import HomeAssistantError
+
+    from custom_components.energie_auswertung.hinweise import async_hinweise_senden
+
+    hass = setup_umgebung
+    hass.config.language = "en"
+    freezer.move_to("2026-03-01 12:00:00+00:00")  # Monatserster: Bonus-Hinweis
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_SPARTEN: ["strom"], CONF_NETZBEZUG: "sensor.netz",
+              CONF_BENACHRICHTIGEN: ["notify.mobile_app_kaputt", "mobile_app_ok"]},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    async def _kaputt(_call):
+        raise HomeAssistantError("weg")
+
+    hass.services.async_register("notify", "mobile_app_kaputt", _kaputt)
+    ok = async_mock_service(hass, "notify", "mobile_app_ok")
+    entry.runtime_data.coordinator.data.bonus_offen = [_vertrag(bonus_eur=50)]
+    # Fehler bei einem Dienst hält die anderen nicht auf
+    assert await async_hinweise_senden(hass, entry) == 1
+    assert ok[0].data["title"] == "💶 Bonus still missing"
+    assert "notify.mobile_app_kaputt fehlgeschlagen" in caplog.text
+
+    entry.runtime_data.coordinator.data = None  # noch keine Daten: nichts senden
+    assert await async_hinweise_senden(hass, entry) == 0

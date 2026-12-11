@@ -62,11 +62,33 @@ async def umgebung(setup_umgebung, freezer):
 async def _einrichten(hass, data, daten: EnergieDaten | None = None):
     entry = MockConfigEntry(domain=DOMAIN, data=data)
     entry.add_to_hass(hass)
+    # Standardmäßig ausgeblendet; für die Tests vorab aktiviert anlegen
+    er.async_get(hass).async_get_or_create(
+        "sensor", DOMAIN, f"{entry.entry_id}_strom_vertrag_aktuell", config_entry=entry
+    )
     if daten is not None:
         await EnergieStore(hass, entry.entry_id).async_save(daten)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     return entry
+
+
+async def test_vertrag_aktuell_ausgeblendet_und_diagnose(setup_umgebung):
+    from homeassistant.const import EntityCategory
+    from homeassistant.helpers.entity_registry import RegistryEntryDisabler
+
+    hass = setup_umgebung
+    await _importiere(hass, {(2026, 1): 100.0}, entity="sensor.netz")
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_SPARTEN: ["strom"], CONF_NETZBEZUG: "sensor.netz"})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    reg = er.async_get(hass)
+    eintrag = reg.async_get(_eid(hass, entry, "strom_vertrag_aktuell"))
+    assert eintrag.disabled_by is RegistryEntryDisabler.INTEGRATION
+    for key in ("vertraege", "jahreswerte"):
+        assert reg.async_get(_eid(hass, entry, key)).entity_category is EntityCategory.DIAGNOSTIC
+    assert reg.async_get(_eid(hass, entry, "strom_preis_aktuell")).entity_category is None
 
 
 def _eid(hass, entry, key):

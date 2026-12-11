@@ -12,7 +12,7 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import PERCENTAGE
+from homeassistant.const import PERCENTAGE, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -31,6 +31,8 @@ from .coordinator import (
 )
 
 EUR = "EUR"
+# Alle Werte kommen aus dem Coordinator, kein eigenes Abfragen je Entität
+PARALLEL_UPDATES = 0
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -61,7 +63,8 @@ def _sparte(s: str) -> list[EnergieSensorBeschreibung]:
     return [
         EnergieSensorBeschreibung(
             key=f"{s}_vertrag_aktuell",
-            icon="mdi:file-document-outline",
+            # Nur Text; das Dashboard zeigt den Vertrag ohnehin an
+            entity_registry_enabled_default=False,
             wert=lambda d, _c: (
                 f"{erg(d).vertrag.anbieter} – {erg(d).vertrag.tarif}"
                 if erg(d).vertrag
@@ -76,7 +79,6 @@ def _sparte(s: str) -> list[EnergieSensorBeschreibung]:
             native_unit_of_measurement=f"{EUR}/kWh",
             state_class=SensorStateClass.MEASUREMENT,
             suggested_display_precision=4,
-            icon="mdi:cash",
             wert=lambda d, _c: round(erg(d).vertrag.arbeitspreis_ct / 100, 5),
             attribute=lambda d, _c: {
                 "grundpreis_eur_monat": erg(d).vertrag.grundpreis_eur_monat,
@@ -107,7 +109,6 @@ def _sparte(s: str) -> list[EnergieSensorBeschreibung]:
             key=f"{s}_effektivpreis_jahr",
             native_unit_of_measurement="ct/kWh",
             suggested_display_precision=2,
-            icon="mdi:cash-multiple",
             wert=lambda d, _c: erg(d).kosten_bisher.effektiv_ct,
             attribute=lambda d, _c: {"prognose_ct": erg(d).kosten_prognose.effektiv_ct},
         ),
@@ -129,7 +130,6 @@ GLOBAL = [
     EnergieSensorBeschreibung(
         key="kuendigung_naechste",
         device_class=SensorDeviceClass.DATE,
-        icon="mdi:calendar-alert",
         wert=lambda d, _c: d.kuendigung.kuendigung_bis if d.kuendigung else None,
         attribute=lambda d, _c: {
             "vertrag": bereinigt(d.kuendigung) if d.kuendigung else None,
@@ -138,13 +138,12 @@ GLOBAL = [
     ),
     EnergieSensorBeschreibung(
         key="bonus_offen",
-        icon="mdi:gift-outline",
         wert=lambda d, _c: len(d.bonus_offen),
         attribute=lambda d, _c: {"liste": [bereinigt(v) for v in d.bonus_offen]},
     ),
     EnergieSensorBeschreibung(
         key="vertraege",
-        icon="mdi:file-document-multiple-outline",
+        entity_category=EntityCategory.DIAGNOSTIC,
         wert=lambda d, _c: len(d.daten.vertraege),
         attribute=lambda d, c: {
             "vertraege": [bereinigt(v) for v in d.daten.vertraege],
@@ -155,7 +154,7 @@ GLOBAL = [
     ),
     EnergieSensorBeschreibung(
         key="jahreswerte",
-        icon="mdi:calendar-range",
+        entity_category=EntityCategory.DIAGNOSTIC,
         wert=lambda d, _c: len(d.jahreswerte),
         attribute=lambda d, _c: {"jahre": _jahre(d), "monate": d.monate},
     ),
@@ -166,20 +165,17 @@ PV = [
         key="pv_eigenverbrauchsquote_jahr",
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
-        icon="mdi:solar-power",
         wert=lambda d, _c: d.pv["eigenverbrauchsquote"],
     ),
     EnergieSensorBeschreibung(
         key="pv_autarkiegrad_jahr",
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
-        icon="mdi:home-lightning-bolt",
         wert=lambda d, _c: d.pv["autarkiegrad"],
     ),
     EnergieSensorBeschreibung(
         key="pv_amortisation",
         native_unit_of_measurement=PERCENTAGE,
-        icon="mdi:cash-check",
         wert=lambda d, _c: d.pv["amortisation"]["prozent"],
         attribute=lambda d, _c: {
             **d.pv["amortisation"],
@@ -196,15 +192,14 @@ WP_ANTEIL = EnergieSensorBeschreibung(
     native_unit_of_measurement=EUR,
     device_class=SensorDeviceClass.MONETARY,
     suggested_display_precision=2,
-    icon="mdi:heat-pump",
     wert=lambda d, _c: d.wp_anteil["eur"],
     attribute=lambda d, _c: {"anteil_prozent": d.wp_anteil["anteil_prozent"]},
 )
 
 PAPERLESS_SYNC = EnergieSensorBeschreibung(
     key="paperless_sync",
+    entity_category=EntityCategory.DIAGNOSTIC,
     device_class=SensorDeviceClass.TIMESTAMP,
-    icon="mdi:file-sync-outline",
     wert=lambda _d, c: c.paperless_sync[0] if c.paperless_sync else None,
     attribute=lambda _d, c: {
         k: (c.paperless_sync[1].get(k) if c.paperless_sync else None)

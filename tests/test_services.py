@@ -282,3 +282,34 @@ async def test_aktion_wartet_auf_store_sperre(setup_umgebung):
         assert not aufgabe.done()
     await aufgabe
     assert (await entry.runtime_data.store.async_load()).vertraege[0].gekuendigt
+
+
+async def test_ungueltige_eingaben(setup_umgebung):
+    hass = setup_umgebung
+    await _entry(hass, paperless=False)
+    with _fehlt("zahl_ungueltig"):
+        await _rufe(hass, "vertrag_eintragen", jahr=2025, sparte="strom", arbeitspreis_ct="viel")
+    with _fehlt("datum_ungueltig"):
+        await _rufe(hass, "vertrag_eintragen", jahr=2025, sparte="strom",
+                    arbeitspreis_ct=30, gueltig_ab="31.12.")
+    with _fehlt("keine_werte"):
+        await _rufe(hass, "vertrag_eintragen", jahr=2025, sparte="strom")
+    with _fehlt("ist_pflicht"):
+        await _rufe(hass, "ist_wert_eintragen", jahr=2025, sparte="strom", verbrauch_kwh=100)
+
+
+async def test_vertrag_nicht_gefunden(setup_umgebung):
+    hass = setup_umgebung
+    await _entry(hass, paperless=False)
+    for aktion in ("bonus_erhalten", "vertrag_gekuendigt", "vertrag_loeschen"):
+        with _fehlt("vertrag_nicht_gefunden"):
+            await _rufe(hass, aktion, jahr=2024, sparte="strom")
+
+
+async def test_paperless_felder_ohne_paperless(setup_umgebung):
+    hass = setup_umgebung
+    await _entry(hass, paperless=False)
+    with _fehlt("paperless_nicht_konfiguriert"):
+        await _rufe(hass, "paperless_felder_anlegen")
+    with pytest.raises(HomeAssistantError):
+        await _rufe(hass, "paperless_sync")

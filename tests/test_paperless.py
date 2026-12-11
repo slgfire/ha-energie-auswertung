@@ -169,20 +169,35 @@ async def _entry(hass, **kw):
     return entry
 
 
-async def test_fehler_laesst_store_unveraendert_und_erzeugt_issue(
-    setup_umgebung, aioclient_mock
-):
+async def test_ungueltiger_token_startet_reauth(setup_umgebung, aioclient_mock):
     hass = setup_umgebung
     entry = await _entry(hass)
+    from custom_components.energie_auswertung.repairs import async_fehler_melden
+
+    async_fehler_melden(hass, "PaperlessVerbindungsFehler")
     _mock_paperless(aioclient_mock, status=401)
     vorher = (await entry.runtime_data.store.async_load()).to_dict()
     with pytest.raises(PaperlessAuthFehler):
         await async_paperless_sync(hass, entry)
+    await hass.async_block_till_done()
     assert (await entry.runtime_data.store.async_load()).to_dict() == vorher
+    # Statt des Issues fragt HA nach einem neuen Token
+    assert ir.async_get(hass).async_get_issue(DOMAIN, "paperless_fehler") is None
+    flows = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    assert [f["context"]["source"] for f in flows] == ["reauth"]
+    assert entry.runtime_data.coordinator.paperless_sync[1]["ok"] is False
+
+
+async def test_fehlerhafte_antwort_issue_ohne_token(setup_umgebung, aioclient_mock):
+    hass = setup_umgebung
+    entry = await _entry(hass)
+    _mock_paperless(aioclient_mock, status=500)
+    with pytest.raises(PaperlessVerbindungsFehler):
+        await async_paperless_sync(hass, entry)
     issue = ir.async_get(hass).async_get_issue(DOMAIN, "paperless_fehler")
     assert issue and issue.severity is ir.IssueSeverity.ERROR and not issue.is_fixable
     assert TOKEN not in json.dumps(issue.translation_placeholders)
-    assert entry.runtime_data.coordinator.paperless_sync[1]["ok"] is False
+    assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
 
 
 async def test_verbindungsfehler(setup_umgebung, aioclient_mock):

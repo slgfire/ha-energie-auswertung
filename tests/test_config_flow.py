@@ -309,3 +309,53 @@ async def test_options_neue_url_braucht_token(setup_umgebung, aioclient_mock):
     assert res["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert konfig(entry)[CONF_PAPERLESS_TOKEN] == "neu"
+
+
+async def _reauth(hass, entry):
+    res = await entry.start_reauth_flow(hass)
+    assert res["type"] is FlowResultType.FORM and res["step_id"] == "reauth_confirm"
+    assert res["description_placeholders"]["url"] == "http://p.local"
+    return res
+
+
+async def test_reauth_neuer_token(setup_umgebung, aioclient_mock):
+    hass = setup_umgebung
+    entry = await _voll_eingerichtet(hass)
+    url = "http://p.local/api/custom_fields/?page_size=1"
+    res = await _reauth(hass, entry)
+    aioclient_mock.get(url, status=401)
+    res = await hass.config_entries.flow.async_configure(
+        res["flow_id"], {CONF_PAPERLESS_TOKEN: "auch-falsch"}
+    )
+    assert res["errors"] == {"base": "invalid_auth"}
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(url, exc=TimeoutError())
+    res = await hass.config_entries.flow.async_configure(
+        res["flow_id"], {CONF_PAPERLESS_TOKEN: "neu"}
+    )
+    assert res["errors"] == {"base": "cannot_connect"}
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(url, json={"results": []})
+    res = await hass.config_entries.flow.async_configure(
+        res["flow_id"], {CONF_PAPERLESS_TOKEN: "neu"}
+    )
+    assert res["type"] is FlowResultType.ABORT and res["reason"] == "reauth_successful"
+    await hass.async_block_till_done()
+    assert entry.data[CONF_PAPERLESS_TOKEN] == "neu"
+    assert entry.data[CONF_GAS] == GAS  # übrige Einstellungen bleiben
+    assert entry.state is ConfigEntryState.LOADED
+
+
+async def test_reauth_schreibt_in_optionen(setup_umgebung, aioclient_mock):
+    hass = setup_umgebung
+    entry = await _voll_eingerichtet(hass)
+    hass.config_entries.async_update_entry(entry, options={**entry.data})
+    await hass.async_block_till_done()
+    aioclient_mock.get("http://p.local/api/custom_fields/?page_size=1", json={"results": []})
+    res = await _reauth(hass, entry)
+    res = await hass.config_entries.flow.async_configure(
+        res["flow_id"], {CONF_PAPERLESS_TOKEN: "neu"}
+    )
+    assert res["reason"] == "reauth_successful"
+    await hass.async_block_till_done()
+    assert konfig(entry)[CONF_PAPERLESS_TOKEN] == "neu"

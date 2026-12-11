@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+from collections.abc import Mapping
 from datetime import date
 from typing import Any
 
@@ -437,6 +438,44 @@ class EnergieConfigFlow(_Schritte, ConfigFlow, domain=DOMAIN):
 
     async def _async_fertig(self, daten: dict[str, Any]) -> ConfigFlowResult:
         return self.async_create_entry(title="Energie-Auswertung", data=dict(daten))
+
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
+        """Paperless lehnt den Token ab: neuen Token abfragen."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        entry = self._get_reauth_entry()
+        k = konfig(entry)
+        url = k.get(CONF_PAPERLESS_URL) or ""
+        fehler: dict[str, str] = {}
+        if user_input is not None:
+            token = user_input[CONF_PAPERLESS_TOKEN]
+            try:
+                await PaperlessClient(async_get_clientsession(self.hass), url, token).pruefen()
+            except PaperlessAuthFehler:
+                fehler["base"] = "invalid_auth"
+            except PaperlessVerbindungsFehler:
+                fehler["base"] = "cannot_connect"
+            else:
+                neu = {**k, CONF_PAPERLESS_TOKEN: token}
+                # Token dort ablegen, wo die maßgebliche Konfiguration steht
+                if entry.options:
+                    return self.async_update_reload_and_abort(entry, options=neu)
+                return self.async_update_reload_and_abort(entry, data=neu)
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_PAPERLESS_TOKEN): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    )
+                }
+            ),
+            errors=fehler,
+            description_placeholders={"url": url},
+        )
 
 
 class EnergieOptionsFlow(_Schritte, OptionsFlow):

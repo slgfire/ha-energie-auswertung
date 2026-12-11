@@ -20,7 +20,7 @@ Home Assistant integration for energy costs and consumption: contracts and tarif
 
 - Cost of the year so far, forecast and effective price per energy type from the long-term statistics of your meters
 - Several contracts per year and energy type (price change, change of supplier), cost calculated per month and pro rata per day
-- Sensors for the HA energy dashboard (current contract, current price)
+- Sensors for the HA energy dashboard (current price per energy type)
 - Notice deadlines, open bonuses, yearly values for past years as well
 - Phone notifications: notice deadline approaching, bonus missing, compare contracts, check instalment
 - Meter check: reports spurious jumps (meter briefly drops to 0) and meters that stop reporting under “Repairs”
@@ -68,6 +68,20 @@ Every morning at 9 am the integration checks whether a reminder is due and sends
 
 The texts follow the Home Assistant language (German or English). No automations of your own are needed. If you want other times, select no device and build automations on the sensors (e.g. attribute `tage` of “Next cancellation”).
 
+### How often is data updated?
+
+- **Costs, forecasts, prices:** every 15 minutes from the long-term statistics, and right after every entry via the forms or actions.
+- **Paperless:** daily at 3:30 am and on demand (`paperless_sync`).
+- **Notifications:** daily at 9 am.
+- **Meter check:** at startup and hourly after that.
+
+### Sensors
+
+The integration creates a device **Energie-Auswertung**. Most sensors are active right away. Two exceptions:
+
+- **“… current contract”** (provider and tariff as text) is disabled on new installations because the dashboard shows the contract anyway. Enable it on the device page if you need it.
+- **Contracts, Yearly values, Paperless sync** are listed under **Diagnostic**. They carry the dashboard data in their attributes and are rarely useful on cards of your own.
+
 ## Add the dashboard
 
 The integration ships the dashboard strategy `custom:energie-auswertung`.
@@ -112,6 +126,8 @@ Instead of entering contracts by hand you can keep the tariff documents in Paper
 1. In Paperless click your user at the top right → **My profile**.
 2. Next to **API auth token** click the arrow icon (generate token) and copy the token.
 3. In Home Assistant open the integration → **Configure → Paperless**, enter the Paperless address as you open it in the browser (e.g. `http://paperless.local:8000`, without `/api`) and paste the token.
+
+If the token becomes invalid later (e.g. regenerated), Home Assistant shows “Reauthentication required” under **Settings → Devices & services**. Enter the new token there and you are done.
 
 The user needs read access to the energy documents. For **Create Paperless fields** it must also be allowed to create custom fields, and to write manual entries back it must be allowed to edit documents. No tag is needed: the integration recognises its documents by the `Energie: ` fields.
 
@@ -166,6 +182,41 @@ If a document is deleted in Paperless or its energy fields are cleared, the next
 **Rule “Paperless wins”:** if a contract has a Paperless document, Paperless is authoritative. Manual entries on such a contract are written back to Paperless so the next sync does not overwrite them. Values that come from Paperless cannot be changed in the internal storage. Without a document the internal storage applies. If Paperless is not (or no longer) configured, changes are only stored locally. If fetching fails, the stored data stays unchanged and a repair notice appears.
 
 The token is stored in the config entry and never logged. Token, URL, MaLo ID and meter number are redacted in diagnostics downloads.
+
+## Example automations
+
+The entity IDs below are those of an English installation. Yours are listed on the integration's device page.
+
+**Yearly electricity costs getting out of hand:**
+
+```yaml
+alias: "Electricity: yearly forecast over budget"
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.energie_auswertung_electricity_costs_year_forecast
+    above: 1200
+actions:
+  - action: notify.mobile_app_my_phone
+    data:
+      title: "⚡ Electricity over budget"
+      message: "Forecast: {{ states('sensor.energie_auswertung_electricity_costs_year_forecast') }} €"
+```
+
+**Own reminder 30 days before the next notice deadline** (in addition to the built-in 6 weeks and 7 days):
+
+```yaml
+alias: "Notice deadline in 30 days"
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.energie_auswertung_next_cancellation
+    attribute: tage
+    below: 31
+actions:
+  - action: notify.mobile_app_my_phone
+    data:
+      title: "📅 Notice deadline"
+      message: "{{ state_attr('sensor.energie_auswertung_next_cancellation', 'tage') }} days left until {{ states('sensor.energie_auswertung_next_cancellation') }}."
+```
 
 ## FAQ
 
@@ -234,6 +285,14 @@ Under **Configure → Notifications** check that a device is selected and the re
 No. Contracts, bonuses and actual values can also be entered via the forms in the dashboard. Paperless just saves typing.
 
 </details>
+
+## Removal
+
+1. **Settings → Devices & services → Energie-Auswertung** → menu (three dots) → **Delete**. This removes sensors, device and repair issues. The contracts and actual values you entered are deleted as well.
+2. Delete the “Energiekosten” dashboard under **Settings → Dashboards** if you created it.
+3. To remove the integration completely: in the **Marketplace** open Energie-Auswertung → **Remove**, then restart Home Assistant.
+
+Paperless is not touched. The `Energie: ` fields on your documents stay and can be deleted there.
 
 ## Not supported
 

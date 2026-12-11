@@ -69,6 +69,13 @@
           "vergleich_wochen": "Used with “Before the notice deadline”.",
           "vergleich_datum": "Used with “Fixed day of the year”."
         }
+      },
+      "reauth_confirm": {
+        "title": "Renew Paperless token",
+        "description": "Paperless ({url}) rejects the stored API token. Create a new token in your Paperless profile and enter it here.",
+        "data": {
+          "paperless_token": "API token"
+        }
       }
     },
     "error": {
@@ -78,7 +85,8 @@
       "token_erforderlich": "The Paperless URL changed: please enter the token again."
     },
     "abort": {
-      "single_instance_allowed": "Only one instance is allowed."
+      "single_instance_allowed": "Only one instance is allowed.",
+      "reauth_successful": "The new Paperless token has been saved."
     }
   },
   "options": {
