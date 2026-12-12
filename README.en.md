@@ -50,7 +50,11 @@ Home Assistant integration for energy costs and consumption: contracts and tarif
 2. **Energy types:** electricity is always included. Add PV, heat pump and gas as needed.
 3. **Electricity:** grid import meter, optionally grid export meter.
 4. **PV** (if selected): generation meter. Commissioning date, investment, credits received so far and feed-in tariff are optional and can be added later.
-5. **Heat pump** (if selected): meter and type (own meter or sub-meter).
+5. **Heat pump** (if selected): meter and type:
+   - **Own meter:** The heat pump has its own utility meter and its own tariff (heat pump electricity). It becomes a separate energy type with its own contracts and cost sensors.
+   - **Sub-meter:** The heat pump runs on normal household electricity and is only measured additionally, e.g. with a Shelly in the supply line. It needs no contract of its own. The sensor **Heat pump share of electricity costs** shows its share: electricity costs × heat pump kWh ÷ total household consumption (grid import plus PV self-consumption).
+
+   In both cases it must be an energy sensor (kWh) with long-term statistics, not a power sensor (W). For three-phase meters pick the total counter or add up the phases with a helper first.
 6. **Gas** (if selected): gas meter, calorific value and correction factor (Zustandszahl) for converting m³ to kWh. The unit is detected from the statistics.
 7. **Paperless** (optional): URL and API token. The connection is checked.
 8. **Notifications** (optional): one or more devices, e.g. `mobile_app_my_phone` from the Home Assistant app. This step only appears if notify services exist.
@@ -269,6 +273,20 @@ The meter has not reported a new value for more than 3 days or is unavailable. U
 <summary><b>Why does the cost differ from my annual bill?</b></summary>
 
 The integration uses what Home Assistant measured and the prices from the contract. Differences come from missing readings (meter offline), a meter that measures slightly differently from the grid operator's meter, or, for gas, a different calorific value. For past years you can enter the real values from the bill as **actual values**; they then take precedence.
+
+</details>
+
+<details>
+<summary><b>How is a provider change in the middle of a month calculated?</b></summary>
+
+Which contract applies is decided per day: if the new contract starts on the 17th, its price applies from the 17th. Consumption, however, comes from the statistics per month and is spread evenly over the days of that month. In December each day gets 1/31 of the December consumption, even if you used more on some days. The base fee is prorated per day.
+
+</details>
+
+<details>
+<summary><b>What happens to periods without a contract (e.g. a dynamic tariff)?</b></summary>
+
+Days without a contract cost 0 € in the calculation. Their consumption is still counted, so the effective price of that year comes out too low. The number of such days is in the attribute `tage_ohne_vertrag` of the sensor “… costs year to date”. For a dynamic tariff you can enter a contract with your average price instead; not exact, but good enough for comparing years.
 
 </details>
 

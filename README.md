@@ -53,7 +53,11 @@ Home-Assistant-Integration für Energiekosten und Verbrauch: Verträge und Tarif
 2. **Sparten:** Strom ist immer dabei. Dazu PV, Wärmepumpe und Gas nach Bedarf wählen.
 3. **Strom:** Netzbezug-Zähler, optional Einspeise-Zähler.
 4. **PV** (falls gewählt): Erzeugungszähler. Inbetriebnahme, Investition, bisherige Gutschriften und EEG-Vergütung sind optional und später ergänzbar.
-5. **Wärmepumpe** (falls gewählt): Zähler und Art (eigener Zähler oder Zwischenzähler).
+5. **Wärmepumpe** (falls gewählt): Zähler und Art:
+   - **Eigener Zähler:** Die Wärmepumpe hat einen eigenen Stromzähler des Netzbetreibers und einen eigenen Tarif (Wärmepumpenstrom). Sie wird eine eigene Sparte mit eigenen Verträgen und Kosten-Sensoren.
+   - **Zwischenzähler:** Die Wärmepumpe läuft über den normalen Hausstrom und wird nur zusätzlich gemessen, z. B. mit einem Shelly in der Zuleitung. Sie braucht keinen eigenen Vertrag. Der Sensor **Wärmepumpe Anteil Stromkosten** zeigt ihren Anteil: Stromkosten × kWh der Wärmepumpe ÷ gesamter Hausverbrauch (Netzbezug plus PV-Eigenverbrauch).
+
+   In beiden Fällen muss es ein Energie-Sensor (kWh) mit Langzeitstatistik sein, kein Leistungs-Sensor (W). Bei Messgeräten mit drei Phasen den Gesamtzähler wählen oder die Phasen vorher mit einem Helfer zusammenzählen.
 6. **Gas** (falls gewählt): Gaszähler, Brennwert und Zustandszahl für die Umrechnung von m³ in kWh. Die Einheit wird aus der Statistik erkannt.
 7. **Paperless** (optional): URL und API-Token. Die Verbindung wird geprüft.
 8. **Benachrichtigungen** (optional): ein oder mehrere Geräte, z. B. `mobile_app_<dein_handy>` aus der Home-Assistant-App. Der Schritt erscheint nur, wenn es Benachrichtigungsdienste gibt.
@@ -272,6 +276,20 @@ Der Zähler hat seit über 3 Tagen keinen neuen Wert gemeldet oder ist nicht ver
 <summary><b>Warum weichen die Kosten von meiner Jahresrechnung ab?</b></summary>
 
 Die Integration rechnet mit dem, was Home Assistant gemessen hat, und mit den Preisen aus dem Vertrag. Abweichungen entstehen durch fehlende Messwerte (Zähler offline), einen Zähler, der etwas anders misst als der des Netzbetreibers, oder beim Gas durch einen anderen Brennwert. Für vergangene Jahre lässt sich der echte Wert aus der Rechnung als **Ist-Wert** eintragen, er hat dann Vorrang.
+
+</details>
+
+<details>
+<summary><b>Wie wird ein Anbieterwechsel mitten im Monat gerechnet?</b></summary>
+
+Welcher Vertrag gilt, entscheidet die Integration tagesgenau: Beginnt der neue Vertrag am 17., gilt ab dem 17. sein Preis. Der Verbrauch kommt aber monatsweise aus der Statistik und wird im Monat gleichmäßig auf die Tage verteilt. Im Dezember bekommt also jeder Tag 1/31 des Dezember-Verbrauchs, auch wenn du an einzelnen Tagen mehr verbraucht hast. Der Grundpreis wird je Tag anteilig gerechnet.
+
+</details>
+
+<details>
+<summary><b>Was passiert mit Zeiten ohne Vertrag (z. B. dynamischer Tarif)?</b></summary>
+
+Tage ohne eingetragenen Vertrag kosten in der Rechnung 0 €. Ihr Verbrauch zählt trotzdem mit, dadurch fällt der Effektivpreis des Jahres zu niedrig aus. Die Zahl dieser Tage steht im Attribut `tage_ohne_vertrag` des Sensors „… Kosten Jahr bisher“. Für einen dynamischen Tarif kannst du ersatzweise einen Vertrag mit deinem Durchschnittspreis eintragen, das ist nicht exakt, reicht aber für den Jahresvergleich.
 
 </details>
 
