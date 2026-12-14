@@ -49,8 +49,8 @@ Home Assistant integration for energy costs and consumption: contracts and tarif
 1. **Settings → Devices & services → Add integration → Energie-Auswertung.**
 2. **Energy types:** electricity is always included. Add PV, heat pump and gas as needed.
 3. **Electricity:** grid import meter, optionally grid export meter.
-4. **PV** (if selected): generation meter. Commissioning date, investment, credits received so far and feed-in tariff are optional and can be added later. Two more optional fields cover special cases:
-   - **Self-consumption tariff:** only for German systems commissioned 2009 to early 2012 (§ 33(2) EEG 2009). Every self-consumed kWh (generation − feed-in) is paid, on top of the savings on grid power.
+4. **PV** (if selected): generation meter. Commissioning date, investment, credits received so far and feed-in tariff are optional and can be added later. **Credits so far** are income and refunds not covered by HA data, e.g. feed-in payments from years before Home Assistant recorded the meters, or a refund on the purchase price. Do not enter periods HA already has meter data for, or they count twice. Two more optional fields cover special cases:
+   - **Self-consumption tariff:** only for German systems commissioned 2009 to early 2012 (§ 33(2) EEG 2009). Every self-consumed kWh (generation − feed-in) is paid, on top of the savings on grid power. Use exactly the generation meter the grid operator reads; if e.g. a balcony system is included, self-consumption comes out too high.
    - **Remunerated share (%):** for mixed systems, e.g. an EEG system plus balcony solar with a battery. The grid operator only pays for the share attributed to the EEG system. The percentage applies to feed-in and self-consumption payments; the savings stay in full. Empty means 100 %.
 
    Add up several generation meters (e.g. roof plus balcony) first: helper **Template → Template sensor** with e.g. `{{ states('sensor.pv_roof')|float(0) + states('sensor.pv_balcony')|float(0) }}`, unit kWh, device class Energy, state class "Total increasing". Select that sensor here. Its statistics only start when the helper is created.

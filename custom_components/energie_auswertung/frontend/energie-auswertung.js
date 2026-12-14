@@ -969,7 +969,8 @@ function pvBilanz(a, vt, nav, mushroom) {
     secondary: `{% set a = states['${a}'].attributes %}{% for r in a.jahre or [] %}{{ r.jahr }}{{ ' ${t("bisher")}' if r.laufend }}: +{{ ${f("r.ertrag_eur")} }} €{{ ' · ' if not loop.last }}{% endfor %}` +
       `{% set aus = (a.eeg_abrechnungen or []) | map(attribute='verguetung_eur') | sum %}{% set soll = (a.jahre or []) | map(attribute='einspeisung_eur') | sum + (a.jahre or []) | map(attribute='eigenverbrauch_verguetung_eur', default=0) | sum %}` +
       ` · ${t("davon EEG")} {{ ${f("aus")} }} € ${t("erhalten")}, {{ ${f("[soll - aus, 0]|max")} }} € ${t("offen")}` +
-      ` · ${t("im Plus ca.")} {{ as_timestamp(a.amortisiert_ca)|timestamp_custom('%m/%Y') if a.amortisiert_ca else '–' }}`,
+      `{% if a.rest_eur == 0 %} · ${t("amortisiert")}{% if a.amortisiert_ca %} ${t("seit ca.")} {{ as_timestamp(a.amortisiert_ca)|timestamp_custom('%m/%Y') }}{% endif %}` +
+      `{% else %} · ${t("im Plus ca.")} {{ as_timestamp(a.amortisiert_ca)|timestamp_custom('%m/%Y') if a.amortisiert_ca else '–' }}{% endif %}`,
     features: [{ type: "bar-gauge", min: 0, max: 100 }],
     features_position: "bottom",
     tap_action: { action: "navigate", navigation_path: nav },
@@ -1304,6 +1305,7 @@ const EN_TEXTE = {
   "gespart": "saved",
   "günstig": "cheap",
   "im Plus ca.": "in profit approx.",
+  "seit ca.": "since approx.",
   "jetzt": "now",
   "keine offene Kündigungsfrist": "no open notice deadline",
   "kommt": "upcoming",

@@ -51,6 +51,29 @@ def _eeg_satz(anlage: PvAnlage) -> float | None:
     return anlage.eeg_verguetung_ct
 
 
+def _schwelle_erreicht(
+    jahre: list[dict[str, Any]], netto: float, ab: date | None, heute: date
+) -> str | None:
+    """Ungefährer Tag, an dem die Erträge die Netto-Investition erreicht haben.
+
+    None, wenn das schon vor den erfassten Jahren war (z. B. durch Gutschriften).
+    """
+    if netto <= 0:
+        return None
+    summe = 0.0
+    for j in jahre:
+        ertrag = j["ertrag_eur"]
+        if ertrag > 0 and summe + ertrag >= netto:
+            start = date(j["jahr"], 1, 1)
+            if ab is not None and ab > start:
+                start = ab
+            ende = heute if j["laufend"] else date(j["jahr"], 12, 31)
+            anteil = (netto - summe) / ertrag
+            return (start + timedelta(days=round((ende - start).days * anteil))).isoformat()
+        summe += ertrag
+    return None
+
+
 def amortisation(
     anlage: PvAnlage,
     jahreswerte: dict[int, dict[str, float]],
@@ -104,8 +127,12 @@ def amortisation(
         else round(anlage.investition_eur - (anlage.gutschriften_eur or 0), 2)
     )
     rest = None if netto is None else round(max(netto - amortisiert, 0), 2)
+    # Gutschriften zählen wie Ertrag; so bleibt der Wert auch definiert,
+    # wenn sie schon höher sind als die Investition
     prozent = (
-        round(amortisiert / netto * 100, 1) if netto is not None and netto > 0 else None
+        round((amortisiert + (anlage.gutschriften_eur or 0)) / anlage.investition_eur * 100, 1)
+        if anlage.investition_eur
+        else None
     )
 
     # Jahresertrag: letztes volles Jahr, sonst das laufende
@@ -127,7 +154,10 @@ def amortisation(
 
     rest_jahre = None
     ca = None
-    if rest is not None and ertrag_pa is not None and ertrag_pa > 0:
+    if rest == 0 and netto is not None:
+        rest_jahre = 0.0
+        ca = _schwelle_erreicht(jahre, netto, anlage.inbetriebnahme, heute)
+    elif rest is not None and ertrag_pa is not None and ertrag_pa > 0:
         rest_jahre = round(rest / ertrag_pa, 1)
         ca = (heute + timedelta(days=rest_jahre * 365.25)).isoformat()
 

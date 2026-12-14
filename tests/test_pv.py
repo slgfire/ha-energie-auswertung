@@ -179,3 +179,44 @@ def test_ohne_neue_felder_keine_eigenverbrauchsverguetung():
     j = r["jahre"][0]
     assert j["eigenverbrauch_verguetung_eur"] == 0.0
     assert j["ertrag_eur"] == 150.0 + 40.0
+
+
+def test_gutschriften_hoeher_als_investition():
+    # Issue #4: Anlage von 2009, Gutschriften übersteigen die Investition
+    anlage = PvAnlage(
+        inbetriebnahme=date(2009, 6, 1), investition_eur=20623, gutschriften_eur=42128,
+        eeg_verguetung_ct=43.01, eigenverbrauch_verguetung_ct=25.01,
+    )
+    r = amortisation(
+        anlage,
+        {2025: {"pv": 10000, "einspeisung": 6000}},
+        [_strom(date(2025, 1, 1), date(2025, 12, 31), 30.0)],
+        date(2026, 1, 5),
+    )
+    assert r["prozent"] == 227.5
+    assert r["investition_netto_eur"] == -21505
+    assert r["rest_eur"] == 0
+    assert r["rest_jahre"] == 0.0
+    # schon vor den erfassten Jahren amortisiert: kein Datum statt „heute“
+    assert r["amortisiert_ca"] is None
+
+
+def test_amortisiert_innerhalb_der_erfassten_jahre():
+    anlage = PvAnlage(inbetriebnahme=date(2024, 1, 1), investition_eur=1000, eeg_verguetung_ct=10.0)
+    w = {2024: {"pv": 6000, "einspeisung": 6000}, 2025: {"pv": 6000, "einspeisung": 6000}}
+    r = amortisation(anlage, w, [], date(2026, 1, 5))
+    assert r["prozent"] == 120.0
+    assert r["rest_eur"] == 0
+    # 400 von 600 € im Jahr 2025 → nach 2/3 des Jahres
+    assert r["amortisiert_ca"] == "2025-09-01"
+
+
+def test_prozent_zaehlt_gutschriften_als_ertrag():
+    anlage = PvAnlage(inbetriebnahme=date(2025, 1, 1), investition_eur=1000, gutschriften_eur=200)
+    r = amortisation(
+        anlage, {2025: {"pv": 1000, "einspeisung": 0}},
+        [_strom(date(2025, 1, 1), date(2025, 12, 31), 30.0)], date(2026, 1, 5),
+    )
+    assert r["amortisiert_eur"] == 300.0
+    assert r["prozent"] == 50.0  # (300 + 200) / 1000
+    assert r["rest_eur"] == 500.0
