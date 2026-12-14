@@ -52,6 +52,18 @@ Home Assistant integration for energy costs and consumption: contracts and tarif
 2. **Settings → Dashboards → Add dashboard → Energie-Auswertung** ([if it is not listed](https://slgfire.github.io/ha-energie-auswertung/en/dashboard)).
 3. Enter contracts with the buttons in the dashboard (or import them from Paperless).
 
+## Documentation
+
+The full guide is at **<https://slgfire.github.io/ha-energie-auswertung/en/>**:
+
+- [Installation, requirements, removal](https://slgfire.github.io/ha-energie-auswertung/en/installation)
+- [Setup: meters, PV (EEG special cases), heat pump, gas, sensors](https://slgfire.github.io/ha-energie-auswertung/en/setup)
+- [Dashboard & forms](https://slgfire.github.io/ha-energie-auswertung/en/dashboard)
+- [Notifications & example automations](https://slgfire.github.io/ha-energie-auswertung/en/notifications)
+- [Paperless-ngx](https://slgfire.github.io/ha-energie-auswertung/en/paperless)
+- [Set up with an AI assistant](https://slgfire.github.io/ha-energie-auswertung/en/ai-assistant)
+- [FAQ](https://slgfire.github.io/ha-energie-auswertung/en/faq)
+
 ## Set up with an AI assistant
 
 An AI assistant with access to Home Assistant (e.g. Claude, ChatGPT or Cursor with the [Home Assistant MCP server](https://www.home-assistant.io/integrations/mcp_server/) or [ha-mcp](https://github.com/homeassistant-ai/ha-mcp)) can help with the setup: find the right meters, read contracts from PDFs and enter them. The setup itself (Settings → Devices & services) is done by you in the UI. Without HA access the prompt still helps with reading the contracts.
@@ -59,6 +71,9 @@ An AI assistant with access to Home Assistant (e.g. Claude, ChatGPT or Cursor wi
 What each MCP server can do is described in the [docs](https://slgfire.github.io/ha-energie-auswertung/en/ai-assistant).
 
 Copy this text into the assistant:
+
+<details>
+<summary>Show prompt</summary>
 
 ```text
 Help me set up the Home Assistant integration "Energie-Auswertung" (energy cost analysis).
@@ -87,17 +102,7 @@ Rules:
 5. Finally: check the integration's sensors and tell me what is still missing.
 ```
 
-## Documentation
-
-The full guide is at **<https://slgfire.github.io/ha-energie-auswertung/en/>**:
-
-- [Installation, requirements, removal](https://slgfire.github.io/ha-energie-auswertung/en/installation)
-- [Setup: meters, PV (EEG special cases), heat pump, gas, sensors](https://slgfire.github.io/ha-energie-auswertung/en/setup)
-- [Dashboard & forms](https://slgfire.github.io/ha-energie-auswertung/en/dashboard)
-- [Notifications & example automations](https://slgfire.github.io/ha-energie-auswertung/en/notifications)
-- [Paperless-ngx](https://slgfire.github.io/ha-energie-auswertung/en/paperless)
-- [Set up with an AI assistant](https://slgfire.github.io/ha-energie-auswertung/en/ai-assistant)
-- [FAQ](https://slgfire.github.io/ha-energie-auswertung/en/faq)
+</details>
 
 ## Report a bug
 

@@ -55,6 +55,18 @@ Home-Assistant-Integration für Energiekosten und Verbrauch: Verträge und Tarif
 2. **Einstellungen → Dashboards → Dashboard hinzufügen → Energie-Auswertung** ([falls nicht in der Liste](https://slgfire.github.io/ha-energie-auswertung/dashboard)).
 3. Verträge über die Knöpfe im Dashboard eintragen (oder aus Paperless übernehmen).
 
+## Dokumentation
+
+Die ausführliche Anleitung steht unter **<https://slgfire.github.io/ha-energie-auswertung/>**:
+
+- [Installation, Voraussetzungen, Entfernen](https://slgfire.github.io/ha-energie-auswertung/installation)
+- [Einrichtung: Zähler, PV (EEG-Sonderfälle), Wärmepumpe, Gas, Sensoren](https://slgfire.github.io/ha-energie-auswertung/einrichtung)
+- [Dashboard & Formulare](https://slgfire.github.io/ha-energie-auswertung/dashboard)
+- [Benachrichtigungen & Beispiel-Automationen](https://slgfire.github.io/ha-energie-auswertung/benachrichtigungen)
+- [Paperless-ngx](https://slgfire.github.io/ha-energie-auswertung/paperless)
+- [Mit KI-Assistent einrichten](https://slgfire.github.io/ha-energie-auswertung/ki-assistent)
+- [Häufige Fragen](https://slgfire.github.io/ha-energie-auswertung/faq)
+
 ## Mit KI-Assistent einrichten
 
 Ein KI-Assistent mit Zugriff auf Home Assistant (z. B. Claude, ChatGPT oder Cursor mit dem [MCP-Server von Home Assistant](https://www.home-assistant.io/integrations/mcp_server/) oder [ha-mcp](https://github.com/homeassistant-ai/ha-mcp)) kann beim Einrichten helfen: passende Zähler finden, Verträge aus PDFs auslesen und eintragen. Die Einrichtung selbst (Einstellungen → Geräte & Dienste) machst du in der Oberfläche. Ohne HA-Zugriff hilft der Prompt immer noch beim Auslesen der Verträge.
@@ -62,6 +74,9 @@ Ein KI-Assistent mit Zugriff auf Home Assistant (z. B. Claude, ChatGPT oder Curs
 Welcher MCP-Server was kann, steht in der [Doku](https://slgfire.github.io/ha-energie-auswertung/ki-assistent).
 
 Diesen Text in den Assistenten kopieren:
+
+<details>
+<summary>Prompt anzeigen</summary>
 
 ```text
 Hilf mir, die Home-Assistant-Integration „Energie-Auswertung“ einzurichten.
@@ -91,17 +106,7 @@ Regeln:
 5. Zum Schluss: Prüfe die Sensoren der Integration und sag mir, was noch fehlt.
 ```
 
-## Dokumentation
-
-Die ausführliche Anleitung steht unter **<https://slgfire.github.io/ha-energie-auswertung/>**:
-
-- [Installation, Voraussetzungen, Entfernen](https://slgfire.github.io/ha-energie-auswertung/installation)
-- [Einrichtung: Zähler, PV (EEG-Sonderfälle), Wärmepumpe, Gas, Sensoren](https://slgfire.github.io/ha-energie-auswertung/einrichtung)
-- [Dashboard & Formulare](https://slgfire.github.io/ha-energie-auswertung/dashboard)
-- [Benachrichtigungen & Beispiel-Automationen](https://slgfire.github.io/ha-energie-auswertung/benachrichtigungen)
-- [Paperless-ngx](https://slgfire.github.io/ha-energie-auswertung/paperless)
-- [Mit KI-Assistent einrichten](https://slgfire.github.io/ha-energie-auswertung/ki-assistent)
-- [Häufige Fragen](https://slgfire.github.io/ha-energie-auswertung/faq)
+</details>
 
 ## Fehler melden
 
