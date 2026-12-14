@@ -79,6 +79,12 @@ Meist hat der Browser nach der Installation oder einem Update noch das alte Fron
 
 :::
 
+::: details Wie erfasse ich ein Balkonkraftwerk ohne Einspeisevergütung?
+
+Als **PV** einrichten: Erzeugungszähler ist der kWh-Zähler des Wechselrichters oder der Steckdose (z. B. Shelly), Einspeise-Zähler der 2.8.0-Wert des Zweirichtungszählers. EEG-Vergütung leer lassen, Anschaffungskosten als Investition eintragen. Die Integration bewertet den Eigenverbrauch (Erzeugung − Einspeisung) mit dem Arbeitspreis deines Stromvertrags und rechnet daraus Ersparnis und Amortisation. Details unter [Einrichtung](./einrichtung).
+
+:::
+
 ::: details Brauche ich Paperless?
 
 Nein. Verträge, Boni und Ist-Werte lassen sich auch über die Formulare im Dashboard eintragen. Paperless spart nur das Abtippen.

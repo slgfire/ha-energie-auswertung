@@ -79,6 +79,12 @@ Usually the browser still has the old frontend cached after installing or updati
 
 :::
 
+::: details How do I add a balcony solar system without feed-in payment?
+
+Set it up as **PV**: the generation meter is the kWh counter of the inverter or smart plug (e.g. Shelly), the grid export meter is the 2.8.0 value of the bidirectional meter. Leave the feed-in tariff empty and enter the purchase price as investment. The integration values self-consumption (generation − feed-in) at the energy price of your electricity contract and calculates savings and payback from it. Details under [Setup](./setup).
+
+:::
+
 ::: details Do I need Paperless?
 
 No. Contracts, bonuses and actual values can also be entered via the forms in the dashboard. Paperless just saves typing.
