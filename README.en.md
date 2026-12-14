@@ -6,6 +6,8 @@
 
 <p align="center"><a href="https://github.com/slgfire/ha-energie-auswertung/blob/main/README.md">Deutsch</a> · <b>English</b></p>
 
+<p align="center">📖 <a href="https://slgfire.github.io/ha-energie-auswertung/en/"><b>Documentation</b></a></p>
+
 Home Assistant integration for energy costs and consumption: contracts and tariffs for electricity, heat pump and gas (plus a PV system), cost per year, effective price, notice deadlines, bonuses and a ready-made dashboard. Paperless-ngx can optionally be used as the source for tariff documents.
 
 > **Beta.** The integration is under development (versions `0.x.y`) and is not in the catalogue. It is installed via link. Data model and UI may still change. Please report bugs as an [issue](https://github.com/slgfire/ha-energie-auswertung/issues).

@@ -6,6 +6,8 @@
 
 <p align="center"><b>Deutsch</b> · <a href="https://github.com/slgfire/ha-energie-auswertung/blob/main/README.en.md">English</a></p>
 
+<p align="center">📖 <a href="https://slgfire.github.io/ha-energie-auswertung/"><b>Dokumentation</b></a></p>
+
 Home-Assistant-Integration für Energiekosten und Verbrauch: Verträge und Tarife für Strom, Wärmepumpe und Gas (dazu PV-Anlage), Kosten pro Jahr, Effektivpreis, Kündigungsfristen, Bonus und ein fertiges Dashboard. Optional mit Paperless-ngx als Quelle für Tarifdokumente.
 
 > **Beta.** Die Integration ist in Entwicklung (Versionen `0.x.y`) und steht nicht im Katalog. Sie wird per Link installiert. Datenmodell und Oberfläche können sich noch ändern. Fehler bitte als [Issue](https://github.com/slgfire/ha-energie-auswertung/issues) melden.
