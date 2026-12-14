@@ -64,7 +64,10 @@ export default defineConfig({
         returnToTopLabel: 'Nach oben',
         sidebarMenuLabel: 'Menü',
         darkModeSwitchLabel: 'Darstellung',
-        footer: { message: 'MIT-Lizenz' },
+        footer: {
+          message: `MIT-Lizenz · <a href="${repo}" target="_blank" rel="noopener">GitHub</a>`,
+          copyright: 'Copyright © 2026 Daniel Neudörfer · <a href="https://d-neudoerfer.de" target="_blank" rel="noopener">d-neudoerfer.de</a>',
+        },
       },
     },
     en: {
@@ -94,7 +97,10 @@ export default defineConfig({
         ],
         editLink: { pattern: `${repo}/edit/main/doku/:path`, text: 'Edit this page on GitHub' },
         outline: { level: [2, 3] },
-        footer: { message: 'MIT License' },
+        footer: {
+          message: `MIT License · <a href="${repo}" target="_blank" rel="noopener">GitHub</a>`,
+          copyright: 'Copyright © 2026 Daniel Neudörfer · <a href="https://d-neudoerfer.de" target="_blank" rel="noopener">d-neudoerfer.de</a>',
+        },
       },
     },
   },
