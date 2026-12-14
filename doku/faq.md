@@ -67,6 +67,18 @@ Unter **Konfigurieren → Benachrichtigungen** prüfen, ob ein Gerät gewählt u
 
 :::
 
+::: details Wie ändere ich einen Vertrag oder Angaben aus der Einrichtung?
+
+Verträge über den Knopf **Vertrag eintragen / ändern**: Jahr und Sparte wählen, das Formular füllt sich mit den gespeicherten Werten. Angaben aus der Einrichtung (Zähler, PV-Investition, EEG-Vergütung usw.) unter **Einstellungen → Geräte & Dienste → Energie-Auswertung → Konfigurieren**. Details unter [Verträge ändern](./dashboard#vertrage-andern).
+
+:::
+
+::: details Das Dashboard „Energie-Auswertung“ fehlt in der Auswahl.
+
+Meist hat der Browser nach der Installation oder einem Update noch das alte Frontend im Cache. Seite einmal ohne Cache neu laden (Strg+Shift+R bzw. Cmd+Shift+R). Hilft das nicht, das Dashboard wie unter [Dashboard](./dashboard) beschrieben über den Rohkonfigurationseditor anlegen.
+
+:::
+
 ::: details Brauche ich Paperless?
 
 Nein. Verträge, Boni und Ist-Werte lassen sich auch über die Formulare im Dashboard eintragen. Paperless spart nur das Abtippen.

@@ -546,6 +546,9 @@ async function haFormLaden() {
   }
 }
 
+/** Feldnamen der Aktion → Attribute des gespeicherten Vertrags. */
+const VERTRAG_ATTR = { beginn: "vertragsbeginn", ende: "vertragsende" };
+
 class EnergieEingabeCard extends HTMLElement {
   setConfig(config) {
     if (!config || !config.aktion) throw new Error("aktion fehlt (z. B. vertrag_eintragen)");
@@ -609,6 +612,7 @@ class EnergieEingabeCard extends HTMLElement {
         <ha-icon class="pfeil" icon="mdi:chevron-right"></ha-icon></button></ha-card>
       <dialog>
         <div class="kopf">${ESC(this._titel())}</div>
+        <div class="hinweis" hidden></div>
         <div class="formular"></div>
         <div class="fehler" hidden></div>
         <div class="aktionen">
@@ -650,7 +654,11 @@ class EnergieEingabeCard extends HTMLElement {
       if (f.default !== undefined) daten[name] = f.default;
       else if (name === "jahr") daten[name] = new Date().getFullYear();
     }
-    this._daten = daten;
+    this._felder = felder;
+    this._auto = {};
+    this._vorbelegtId = undefined;
+    this._hinweis("");
+    this._daten = this._vorbelegen(daten);
     box.textContent = "";
     if (schema.length) {
       await haFormLaden();
@@ -658,12 +666,12 @@ class EnergieEingabeCard extends HTMLElement {
       const form = document.createElement("ha-form");
       form.hass = this._hass;
       form.schema = schema;
-      form.data = daten;
+      form.data = this._daten;
       form.computeLabel = (s) => this._hass.localize(`${p}.${s.name}.name`) || (felder[s.name] && felder[s.name].name) || s.name;
       form.computeHelper = (s) => this._hass.localize(`${p}.${s.name}.description`) || (felder[s.name] && felder[s.name].description) || "";
       form.localizeValue = (key) => this._hass.localize(`component.${DOMAIN}.selector.${key}`);
       form.addEventListener("value-changed", (ev) => {
-        this._daten = ev.detail.value;
+        this._daten = this._vorbelegen(ev.detail.value);
         form.data = this._daten;
       });
       box.appendChild(form);
@@ -675,10 +683,62 @@ class EnergieEingabeCard extends HTMLElement {
     dialog.showModal();
   }
 
+  _hinweis(text) {
+    const h = this.shadowRoot.querySelector(".hinweis");
+    if (!h) return;
+    h.textContent = text || "";
+    h.hidden = !text;
+  }
+
+  /** Verträge aus dem Diagnose-Sensor (ohne Zählernummer und MaLo-ID). */
+  _vertraege() {
+    for (const st of Object.values((this._hass && this._hass.states) || {})) {
+      const a = st.attributes || {};
+      if (st.entity_id.startsWith("sensor.") && Array.isArray(a.vertraege) && Array.isArray(a.ist_werte)) return a.vertraege;
+    }
+    return [];
+  }
+
+  /** Vertrag, den die Aktion ergänzen würde – gleiche Regel wie im Backend. */
+  _bestehend(d) {
+    if (!d.sparte || !d.jahr) return null;
+    const k = this._vertraege().filter((v) => v.sparte === d.sparte);
+    if (d.gueltig_ab) return k.find((v) => v.vertragsbeginn === d.gueltig_ab) || null;
+    const im = k.filter((v) => String(v.vertragsbeginn).slice(0, 4) === String(d.jahr));
+    im.sort((a, b) => (a.vertragsbeginn < b.vertragsbeginn ? 1 : -1));
+    return im[0] || null;
+  }
+
+  /** Beim Ergänzen die Werte des bestehenden Vertrags vorausfüllen. */
+  _vorbelegen(d) {
+    if (this._config.aktion !== "vertrag_eintragen") return d;
+    const v = this._bestehend(d);
+    const id = v ? v.id : null;
+    if (id === this._vorbelegtId) return d;
+    const neu = { ...d };
+    // vorher vorausgefüllte, nicht geänderte Werte wieder entfernen
+    for (const [k, w] of Object.entries(this._auto)) if (neu[k] === w) delete neu[k];
+    this._auto = {};
+    if (v) {
+      for (const f of Object.keys(this._felder || {})) {
+        if (["jahr", "sparte", "gueltig_ab"].includes(f)) continue;
+        const w = v[VERTRAG_ATTR[f] || f];
+        if (w === null || w === undefined || w === "") continue;
+        if (neu[f] !== undefined && neu[f] !== null && neu[f] !== "") continue;
+        neu[f] = w;
+        this._auto[f] = w;
+      }
+    }
+    this._vorbelegtId = id;
+    this._hinweis(v ? t("Bestehender Vertrag {a} ({b}): Die Werte sind vorausgefüllt. Ändere nur, was neu ist.", { a: v.anbieter, b: EN ? v.vertragsbeginn : String(v.vertragsbeginn).split("-").reverse().join(".") }) : "");
+    return neu;
+  }
+
   async _senden() {
     const daten = {};
     for (const [k, w] of Object.entries(this._daten || {})) {
       if (w === undefined || w === null || w === "") continue;
+      if (this._auto && k in this._auto && this._auto[k] === w) continue;
       daten[k] = w;
     }
     const knopf = this.shadowRoot.querySelector('[data-a="senden"]');
@@ -713,6 +773,8 @@ const CSS_EINGABE = `
   dialog::backdrop { background: rgba(0,0,0,.5); }
   .kopf { font-size: 20px; font-weight: 500; padding: 20px 24px 8px; }
   .formular { padding: 8px 24px; overflow: auto; }
+  .hinweis { margin: 4px 24px 0; padding: 8px 12px; border-radius: 8px; font-size: 13px;
+             background: color-mix(in srgb, var(--primary-color) 10%, transparent); }
   .fehler { margin: 8px 24px; padding: 8px 12px; border-radius: 8px; color: var(--error-color, #db4437);
             background: color-mix(in srgb, var(--error-color, #db4437) 12%, transparent); }
   .aktionen { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 24px 20px; }
@@ -1139,7 +1201,7 @@ class EnergieAuswertungStrategie extends HTMLElement {
     const eingabe = ["vertrag_eintragen", "ist_wert_eintragen", "bonus_erhalten", "vertrag_gekuendigt"]
       .filter((a) => !hass.services || !hass.services[DOMAIN] || hass.services[DOMAIN][a])
       .map((a) => ({ type: "custom:energie-eingabe-card", aktion: a, grid_options: { columns: 12 } }));
-    if (eingabe.length && eingabe[0].aktion === "vertrag_eintragen") eingabe[0].titel = t("Vertrag eintragen / Abschlag ergänzen");
+    if (eingabe.length && eingabe[0].aktion === "vertrag_eintragen") eingabe[0].titel = t("Vertrag eintragen / ändern");
     const ps = reg.paperless_sync;
     if (ps) {
       const aktion = { action: "perform-action", perform_action: `${DOMAIN}.paperless_sync` };
@@ -1242,6 +1304,7 @@ const EN_TEXTE = {
   "Für dieses Dashboard fehlen Karten:": "This dashboard is missing cards:",
   "Gas": "Gas",
   "Gespeichert.": "Saved.",
+  "Bestehender Vertrag {a} ({b}): Die Werte sind vorausgefüllt. Ändere nur, was neu ist.": "Existing contract {a} ({b}): the values are filled in. Only change what is new.",
   "Gewinnschwelle": "Break-even",
   "Grundpreis": "Standing charge",
   "Hinweis": "Note",
@@ -1276,7 +1339,7 @@ const EN_TEXTE = {
   "Verbrauch": "Consumption",
   "Verbrauch pro Jahr": "Consumption per year",
   "Vertrag": "Contract",
-  "Vertrag eintragen / Abschlag ergänzen": "Enter contract / add instalment",
+  "Vertrag eintragen / ändern": "Enter / edit contract",
   "Vertrag fehlt in Paperless": "Contract missing in Paperless",
   "Vertrag in Paperless öffnen": "Open contract in Paperless",
   "Verträge": "Contracts",

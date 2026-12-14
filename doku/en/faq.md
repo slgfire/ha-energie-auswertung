@@ -67,6 +67,18 @@ Under **Configure → Notifications** check that a device is selected and the re
 
 :::
 
+::: details How do I change a contract or a setting from the setup?
+
+Contracts via the **Enter / edit contract** button: choose year and energy type, the form fills in the stored values. Settings from the setup (meters, PV investment, EEG tariff etc.) under **Settings → Devices & services → Energie-Auswertung → Configure**. Details under [Edit contracts](./dashboard#edit-contracts).
+
+:::
+
+::: details The “Energie-Auswertung” dashboard is missing from the list.
+
+Usually the browser still has the old frontend cached after installing or updating. Reload the page once without cache (Ctrl+Shift+R or Cmd+Shift+R). If that does not help, create the dashboard via the raw configuration editor as described under [Dashboard](./dashboard).
+
+:::
+
 ::: details Do I need Paperless?
 
 No. Contracts, bonuses and actual values can also be entered via the forms in the dashboard. Paperless just saves typing.

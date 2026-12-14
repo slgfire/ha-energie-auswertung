@@ -2,7 +2,7 @@
 
 Die Integration liefert die Dashboard-Strategie `custom:energie-auswertung` mit.
 
-1. **Einstellungen → Dashboards → Dashboard hinzufügen.** Steht dort „Energie-Auswertung“ in der Liste, wählen, fertig.
+1. **Einstellungen → Dashboards → Dashboard hinzufügen.** Steht dort „Energie-Auswertung“ in der Liste, wählen, fertig. Fehlt der Eintrag direkt nach der Installation, die Seite einmal ohne Cache neu laden (Strg+Shift+R bzw. Cmd+Shift+R). Der Browser hat dann noch das alte Frontend.
 2. Sonst: **Neues Dashboard von Grund auf** anlegen, öffnen, oben rechts Stift → Menü → **Rohkonfigurationseditor** und den Inhalt ersetzen durch:
 
    ```yaml
@@ -19,12 +19,24 @@ Verträge, Ist-Werte und Boni trägst du über **Aktionen** ein. Im Dashboard st
 
 | Aktion | Zweck |
 | --- | --- |
-| `energie_auswertung.vertrag_eintragen` | Vertrag anlegen oder ergänzen (Sparte und Gültig ab finden ihn, leer = zuletzt gültiger im Jahr) |
+| `energie_auswertung.vertrag_eintragen` | Vertrag anlegen oder ändern (Sparte und Gültig ab finden ihn, leer = zuletzt gültiger im Jahr) |
 | `energie_auswertung.ist_wert_eintragen` | Schlussrechnung pro Jahr und Sparte (Verbrauch kWh und Kosten sind Pflicht) |
 | `energie_auswertung.bonus_erhalten` | Ausgezahlten Bonus eintragen |
 | `energie_auswertung.vertrag_gekuendigt` | Kündigung vermerken |
 | `energie_auswertung.vertrag_loeschen` | Vertrag entfernen |
 | `energie_auswertung.paperless_sync` | Tarife jetzt aus Paperless laden |
 | `energie_auswertung.paperless_felder_anlegen` | Benutzerdefinierte Felder in Paperless anlegen |
+
+## Verträge ändern
+
+Ein bestehender Vertrag wird über dasselbe Formular geändert, im Dashboard heißt der Knopf **Vertrag eintragen / ändern**:
+
+1. **Jahr** und **Sparte** wählen. Gibt es in dem Jahr mehrere Verträge (z. B. Preisanpassung), zusätzlich **Gültig ab** mit dem Beginn des gewünschten Vertrags.
+2. Das Formular füllt sich mit den gespeicherten Werten, darüber steht „Bestehender Vertrag …“.
+3. Nur das ändern, was neu ist (z. B. Bonus oder Abschlag), und speichern. Unveränderte Felder bleiben, wie sie sind.
+
+Findet das Formular keinen Vertrag, legt es einen neuen an. **Zählernummer** und **MaLo-ID** übernimmt der neue Vertrag dann vom letzten Vertrag derselben Sparte, wenn du sie nicht selbst einträgst. Beide sind aus Datenschutzgründen nicht in den Sensor-Attributen und erscheinen deshalb nicht im vorausgefüllten Formular.
+
+Die Angaben aus der Einrichtung (Zähler, PV-Anlage mit Investition und EEG-Vergütung, Paperless, Benachrichtigungen) änderst du unter **Einstellungen → Geräte & Dienste → Energie-Auswertung → Konfigurieren**.
 
 Verträge und Ist-Werte liegen im internen Speicher der Integration (`.storage`), nicht in einer Datei im Config-Ordner.

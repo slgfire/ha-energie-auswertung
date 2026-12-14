@@ -151,6 +151,26 @@ def _vertrag_suchen(daten, p) -> tuple[Vertrag | None, str]:
     return EnergieStore.vertrag_finden(daten, p["sparte"], p["jahr"], datum(p.get("gueltig_ab"))), name
 
 
+# Bleiben beim Anbieterwechsel meist gleich und werden beim neuen Vertrag übernommen
+_VOM_VORGAENGER = (("zaehler", "Zählernummer"), ("malo_id", "MaLo-ID"))
+
+
+def _vom_vorgaenger(daten, v: Vertrag, werte: dict[str, Any]) -> list[str]:
+    """Zählernummer/MaLo-ID vom letzten früheren Vertrag der Sparte übernehmen."""
+    beginn = werte["vertragsbeginn"][1] if "vertragsbeginn" in werte else v.vertragsbeginn
+    frueher = [x for x in daten.vertraege if x.sparte == v.sparte and x.vertragsbeginn < beginn]
+    vorgaenger = max(frueher, key=lambda x: x.vertragsbeginn, default=None)
+    if vorgaenger is None:
+        return []
+    namen = []
+    for attr, name in _VOM_VORGAENGER:
+        wert = getattr(vorgaenger, attr)
+        if attr not in werte and wert:
+            setattr(v, attr, wert)
+            namen.append(name)
+    return namen
+
+
 def _gesperrt(
     hass: HomeAssistant, handler: Callable[[ServiceCall], Awaitable[dict[str, str]]]
 ) -> Callable[[ServiceCall], Awaitable[dict[str, str]]]:
@@ -177,6 +197,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             raise _fehler("keine_werte")
         v, name = _vertrag_suchen(daten, p)
         neu = v is None
+        uebernommen: list[str] = []
         if neu:
             fehlend = [
                 n for n, a in (("Anbieter", "anbieter"), ("Arbeitspreis", "arbeitspreis_ct"),
@@ -191,6 +212,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
                 vertragsbeginn=beginn, vertragsende=date(jahr, 12, 31),
                 arbeitspreis_ct=0, grundpreis_eur_monat=0,
             )
+            uebernommen = _vom_vorgaenger(daten, v, werte)
         # erst auf einer Kopie prüfen, damit bei Fehlern nichts halb geändert ist
         neu_beginn = werte["vertragsbeginn"][1] if "vertragsbeginn" in werte else v.vertragsbeginn
         if neu_beginn.year != jahr:
@@ -209,7 +231,9 @@ def async_setup_services(hass: HomeAssistant) -> None:
         await _speichern(entry, daten)
         geaendert = ", ".join(pl or a for a, (pl, _w) in werte.items())
         return {"meldung": f"Vertrag {name} ({v.anbieter}) "
-                f"{'angelegt' if neu else 'ergänzt'}: {geaendert}{zusatz}"}
+                f"{'angelegt' if neu else 'ergänzt'}: {geaendert}{zusatz}"
+                + (f" ({', '.join(uebernommen)} vom vorherigen Vertrag übernommen)"
+                   if uebernommen else "")}
 
     async def ist_wert_eintragen(call: ServiceCall) -> dict[str, str]:
         p = call.data

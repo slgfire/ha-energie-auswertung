@@ -85,6 +85,36 @@ async def test_vertrag_ergaenzen_nur_abschlag(setup_umgebung):
     assert v.abschlag_eur_monat == 88 and v.anbieter == "Teststrom" and v.arbeitspreis_ct == 30.0
 
 
+async def test_neuer_vertrag_uebernimmt_zaehler_und_malo(setup_umgebung):
+    hass = setup_umgebung
+    entry = await _mit_vertrag(hass, zaehler="1EMH0012345", malo_id="DE000111")
+    daten = await entry.runtime_data.store.async_load()
+    daten.vertraege.append(_v(id="g1", sparte="gas", zaehler="GAS-9", malo_id="DE999"))
+    await entry.runtime_data.store.async_save(daten)
+    r = await _rufe(hass, "vertrag_eintragen", jahr=2026, sparte="strom", anbieter="Neu",
+                    arbeitspreis_ct=28, grundpreis_eur_monat=12)
+    assert "Zählernummer" in r["meldung"] and "übernommen" in r["meldung"]
+    v = next(x for x in (await entry.runtime_data.store.async_load()).vertraege
+             if x.anbieter == "Neu")
+    assert (v.zaehler, v.malo_id) == ("1EMH0012345", "DE000111")
+    # eigene Angaben gehen vor
+    await _rufe(hass, "vertrag_eintragen", jahr=2027, sparte="strom", anbieter="Anders",
+                arbeitspreis_ct=28, grundpreis_eur_monat=12, zaehler="NEU-1")
+    v = next(x for x in (await entry.runtime_data.store.async_load()).vertraege
+             if x.anbieter == "Anders")
+    assert (v.zaehler, v.malo_id) == ("NEU-1", "DE000111")
+
+
+async def test_erster_vertrag_ohne_vorgaenger_bleibt_leer(setup_umgebung):
+    hass = setup_umgebung
+    entry = await _entry(hass)
+    r = await _rufe(hass, "vertrag_eintragen", jahr=2025, sparte="strom", anbieter="X",
+                    arbeitspreis_ct=30, grundpreis_eur_monat=5)
+    assert "übernommen" not in r["meldung"]
+    v = (await entry.runtime_data.store.async_load()).vertraege[0]
+    assert (v.zaehler, v.malo_id) == (None, None)
+
+
 async def test_beginn_passt_nicht_zum_jahr(setup_umgebung):
     hass = setup_umgebung
     entry = await _mit_vertrag(hass)
