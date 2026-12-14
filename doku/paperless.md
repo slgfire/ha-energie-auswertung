@@ -66,4 +66,6 @@ Wird ein Dokument in Paperless gelöscht oder seine Energie-Felder geleert, lös
 
 **Regel „Paperless gewinnt“:** Hat ein Vertrag ein Paperless-Dokument, ist Paperless maßgeblich. Handeingaben an einem solchen Vertrag werden dorthin zurückgeschrieben, damit der nächste Sync sie nicht überschreibt. Aus Paperless stammende Werte lassen sich nicht im internen Speicher ändern. Ohne Dokument gilt der interne Speicher. Ist Paperless nicht (mehr) konfiguriert, werden Änderungen nur lokal gespeichert. Schlägt der Abruf fehl, bleiben die gespeicherten Daten unverändert und eine Reparatur-Meldung erscheint.
 
+**Zählernummer und MaLo-ID** ändern sich beim Anbieterwechsel meist nicht. Fehlen sie in einem Vertragsdokument, nimmt der Sync den Wert aus Home Assistant bzw. vom vorherigen Vertrag derselben Sparte und trägt ihn in das Paperless-Dokument nach. So bleibt Paperless vollständig. Steht dort ein Wert, gilt dieser. Klappt das Nachtragen nicht (z. B. fehlende Bearbeiten-Rechte), steht eine Warnung im Log, der Sync läuft trotzdem durch und versucht es beim nächsten Mal erneut.
+
 Der Token liegt im Config Entry und wird nie geloggt. In Diagnose-Downloads sind Token, URL, MaLo-ID und Zählernummer geschwärzt.

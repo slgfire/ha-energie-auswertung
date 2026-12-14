@@ -416,11 +416,11 @@
         },
         "zaehler": {
           "name": "Zählernummer",
-          "description": "Zählernummer"
+          "description": "Leer beim neuen Vertrag = vom vorherigen Vertrag derselben Sparte übernommen."
         },
         "malo_id": {
           "name": "MaLo-ID",
-          "description": "MaLo-ID"
+          "description": "Marktlokations-ID. Leer beim neuen Vertrag = vom vorherigen Vertrag derselben Sparte übernommen."
         },
         "brennwert": {
           "name": "Brennwert (nur Gas)",

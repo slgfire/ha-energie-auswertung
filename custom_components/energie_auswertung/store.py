@@ -13,6 +13,8 @@ from .const import DOMAIN
 from .models import EnergieDaten, Vertrag
 
 STORE_VERSION = 1
+# Bleiben beim Anbieterwechsel meist gleich und gehen auf den neuen Vertrag über
+VOM_VORGAENGER = ("zaehler", "malo_id")
 
 
 class EnergieStore:
@@ -62,6 +64,28 @@ class EnergieStore:
             )
         im_jahr = [v for v in kandidaten if v.vertragsbeginn.year == jahr]
         return max(im_jahr, key=lambda v: v.vertragsbeginn, default=None)
+
+    @staticmethod
+    def vom_vorgaenger(
+        daten: EnergieDaten, v: Vertrag, beginn: date, gesetzt: set[str]
+    ) -> dict[str, str]:
+        """Zählernummer/MaLo-ID vom letzten früheren Vertrag der Sparte übernehmen.
+
+        Nur Attribute, die nicht in `gesetzt` stehen und bei `v` leer sind.
+        Setzt sie bei `v` und gibt die übernommenen Werte zurück.
+        """
+        frueher = [x for x in daten.vertraege
+                   if x is not v and x.sparte == v.sparte and x.vertragsbeginn < beginn]
+        vorgaenger = max(frueher, key=lambda x: x.vertragsbeginn, default=None)
+        if vorgaenger is None:
+            return {}
+        neu: dict[str, str] = {}
+        for attr in VOM_VORGAENGER:
+            wert = getattr(vorgaenger, attr)
+            if attr not in gesetzt and not getattr(v, attr) and wert:
+                setattr(v, attr, wert)
+                neu[attr] = wert
+        return neu
 
     @staticmethod
     def sortieren(daten: EnergieDaten) -> None:

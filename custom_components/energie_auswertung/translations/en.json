@@ -355,195 +355,195 @@
   },
   "services": {
     "vertrag_eintragen": {
-      "name": "Vertrag eintragen",
-      "description": "Vertrag anlegen oder einzelne Werte ergänzen. Leere Felder ändern nichts.",
+      "name": "Enter / edit contract",
+      "description": "Create a contract or change single values. Empty fields change nothing.",
       "fields": {
         "jahr": {
-          "name": "Jahr",
-          "description": "Jahr"
+          "name": "Year",
+          "description": "Year the contract starts in."
         },
         "sparte": {
-          "name": "Sparte",
-          "description": "Sparte"
+          "name": "Energy type",
+          "description": "Electricity, heat pump or gas."
         },
         "gueltig_ab": {
-          "name": "Gültig ab (Vertrag wählen)",
-          "description": "Gültig ab (Vertrag wählen)"
+          "name": "Valid from (select contract)",
+          "description": "Start date of the contract, only needed if the year has several contracts. Empty = the last one of the year."
         },
         "anbieter": {
-          "name": "Anbieter",
-          "description": "Anbieter"
+          "name": "Provider",
+          "description": "Provider"
         },
         "tarif": {
-          "name": "Tarif",
-          "description": "Tarif"
+          "name": "Tariff",
+          "description": "Tariff"
         },
         "beginn": {
-          "name": "Vertragsbeginn",
-          "description": "Vertragsbeginn"
+          "name": "Contract start",
+          "description": "Contract start"
         },
         "ende": {
-          "name": "Vertragsende",
-          "description": "Vertragsende"
+          "name": "Contract end",
+          "description": "Contract end"
         },
         "arbeitspreis_ct": {
-          "name": "Arbeitspreis",
-          "description": "Arbeitspreis"
+          "name": "Energy price",
+          "description": "Price per kWh in cents."
         },
         "grundpreis_eur_monat": {
-          "name": "Grundpreis",
-          "description": "Grundpreis"
+          "name": "Standing charge",
+          "description": "Fixed charge per month in euros."
         },
         "abschlag_eur_monat": {
-          "name": "Abschlag",
-          "description": "Abschlag"
+          "name": "Instalment",
+          "description": "Monthly advance payment in euros."
         },
         "bonus_eur": {
           "name": "Bonus",
-          "description": "Bonus"
+          "description": "One-off bonus (e.g. new-customer bonus) in euros."
         },
         "annahme_kwh": {
-          "name": "Angenommener Verbrauch",
-          "description": "Angenommener Verbrauch"
+          "name": "Estimated consumption",
+          "description": "Annual consumption the contract assumes."
         },
         "kuendigungsfrist": {
-          "name": "Kündigungsfrist",
-          "description": "Kündigungsfrist"
+          "name": "Notice period",
+          "description": "e.g. 1 month or 6 weeks."
         },
         "kuendigung_bis": {
-          "name": "Kündigen bis",
-          "description": "Kündigen bis"
+          "name": "Cancel by",
+          "description": "Last day to cancel the contract."
         },
         "zaehler": {
-          "name": "Zählernummer",
-          "description": "Zählernummer"
+          "name": "Meter number",
+          "description": "Empty for a new contract = taken from the previous contract of the same energy type."
         },
         "malo_id": {
-          "name": "MaLo-ID",
-          "description": "MaLo-ID"
+          "name": "MaLo ID",
+          "description": "Market location ID. Empty for a new contract = taken from the previous contract of the same energy type."
         },
         "brennwert": {
-          "name": "Brennwert (nur Gas)",
-          "description": "Brennwert (nur Gas)"
+          "name": "Calorific value (gas only)",
+          "description": "Calorific value (gas only)"
         },
         "zustandszahl": {
-          "name": "Zustandszahl (nur Gas)",
-          "description": "Zustandszahl (nur Gas)"
+          "name": "Volume correction factor (gas only)",
+          "description": "Volume correction factor (gas only)"
         }
       }
     },
     "ist_wert_eintragen": {
-      "name": "Ist-Wert eintragen",
-      "description": "Abgerechnetes Jahr per Hand erfassen (nur ohne Paperless-Abrechnung).",
+      "name": "Enter actual value",
+      "description": "Enter a billed year by hand (only without a Paperless bill).",
       "fields": {
         "jahr": {
-          "name": "Jahr",
-          "description": "Jahr"
+          "name": "Year",
+          "description": "Year"
         },
         "sparte": {
-          "name": "Sparte",
-          "description": "Sparte"
+          "name": "Energy type",
+          "description": "Electricity, heat pump or gas."
         },
         "verbrauch_kwh": {
-          "name": "Verbrauch",
-          "description": "Verbrauch"
+          "name": "Consumption",
+          "description": "Billed consumption in kWh."
         },
         "kosten_vor_bonus": {
-          "name": "Kosten vor Bonus",
-          "description": "Kosten vor Bonus"
+          "name": "Cost before bonus",
+          "description": "Cost before bonus"
         },
         "bonus": {
           "name": "Bonus",
           "description": "Bonus"
         },
         "kosten_effektiv": {
-          "name": "Kosten effektiv",
-          "description": "Kosten effektiv"
+          "name": "Effective cost",
+          "description": "Cost after bonus. Empty = cost before bonus minus bonus."
         },
         "anbieter": {
-          "name": "Anbieter",
-          "description": "Anbieter"
+          "name": "Provider",
+          "description": "Provider"
         },
         "hinweis": {
-          "name": "Hinweis",
-          "description": "Hinweis"
+          "name": "Note",
+          "description": "Note"
         }
       }
     },
     "bonus_erhalten": {
-      "name": "Bonus erhalten",
-      "description": "Bonus eines Vertrags als ausgezahlt markieren.",
+      "name": "Bonus received",
+      "description": "Mark the bonus of a contract as paid out.",
       "fields": {
         "jahr": {
-          "name": "Jahr",
-          "description": "Jahr"
+          "name": "Year",
+          "description": "Year the contract starts in."
         },
         "sparte": {
-          "name": "Sparte",
-          "description": "Sparte"
+          "name": "Energy type",
+          "description": "Electricity, heat pump or gas."
         },
         "gueltig_ab": {
-          "name": "Gültig ab (Vertrag wählen)",
-          "description": "Gültig ab (Vertrag wählen)"
+          "name": "Valid from (select contract)",
+          "description": "Start date of the contract, only needed if the year has several contracts. Empty = the last one of the year."
         },
         "betrag": {
-          "name": "Betrag (leer = Vertragsbonus)",
-          "description": "Betrag (leer = Vertragsbonus)"
+          "name": "Amount (empty = contract bonus)",
+          "description": "Amount (empty = contract bonus)"
         },
         "datum": {
-          "name": "Datum",
-          "description": "Datum"
+          "name": "Date",
+          "description": "Empty = today."
         }
       }
     },
     "vertrag_gekuendigt": {
-      "name": "Vertrag gekündigt",
-      "description": "Vertrag als gekündigt markieren oder zurücknehmen.",
+      "name": "Contract cancelled",
+      "description": "Mark a contract as cancelled or undo it.",
       "fields": {
         "jahr": {
-          "name": "Jahr",
-          "description": "Jahr"
+          "name": "Year",
+          "description": "Year the contract starts in."
         },
         "sparte": {
-          "name": "Sparte",
-          "description": "Sparte"
+          "name": "Energy type",
+          "description": "Electricity, heat pump or gas."
         },
         "gueltig_ab": {
-          "name": "Gültig ab (Vertrag wählen)",
-          "description": "Gültig ab (Vertrag wählen)"
+          "name": "Valid from (select contract)",
+          "description": "Start date of the contract, only needed if the year has several contracts. Empty = the last one of the year."
         },
         "gekuendigt": {
-          "name": "Gekündigt",
-          "description": "Gekündigt"
+          "name": "Cancelled",
+          "description": "Cancelled"
         }
       }
     },
     "vertrag_loeschen": {
-      "name": "Vertrag löschen",
-      "description": "Per Hand angelegten Vertrag löschen.",
+      "name": "Delete contract",
+      "description": "Delete a contract entered by hand.",
       "fields": {
         "jahr": {
-          "name": "Jahr",
-          "description": "Jahr"
+          "name": "Year",
+          "description": "Year the contract starts in."
         },
         "sparte": {
-          "name": "Sparte",
-          "description": "Sparte"
+          "name": "Energy type",
+          "description": "Electricity, heat pump or gas."
         },
         "gueltig_ab": {
-          "name": "Gültig ab (Vertrag wählen)",
-          "description": "Gültig ab (Vertrag wählen)"
+          "name": "Valid from (select contract)",
+          "description": "Start date of the contract, only needed if the year has several contracts. Empty = the last one of the year."
         }
       }
     },
     "paperless_sync": {
-      "name": "Paperless synchronisieren",
-      "description": "Verträge und Abrechnungen aus Paperless übernehmen.",
+      "name": "Sync Paperless",
+      "description": "Load contracts and bills from Paperless.",
       "fields": {}
     },
     "paperless_felder_anlegen": {
-      "name": "Paperless-Felder anlegen",
-      "description": "Fehlende Energie-Felder in Paperless anlegen.",
+      "name": "Create Paperless fields",
+      "description": "Create missing energy fields in Paperless.",
       "fields": {}
     }
   }

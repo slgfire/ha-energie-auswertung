@@ -151,24 +151,7 @@ def _vertrag_suchen(daten, p) -> tuple[Vertrag | None, str]:
     return EnergieStore.vertrag_finden(daten, p["sparte"], p["jahr"], datum(p.get("gueltig_ab"))), name
 
 
-# Bleiben beim Anbieterwechsel meist gleich und werden beim neuen Vertrag übernommen
-_VOM_VORGAENGER = (("zaehler", "Zählernummer"), ("malo_id", "MaLo-ID"))
-
-
-def _vom_vorgaenger(daten, v: Vertrag, werte: dict[str, Any]) -> list[str]:
-    """Zählernummer/MaLo-ID vom letzten früheren Vertrag der Sparte übernehmen."""
-    beginn = werte["vertragsbeginn"][1] if "vertragsbeginn" in werte else v.vertragsbeginn
-    frueher = [x for x in daten.vertraege if x.sparte == v.sparte and x.vertragsbeginn < beginn]
-    vorgaenger = max(frueher, key=lambda x: x.vertragsbeginn, default=None)
-    if vorgaenger is None:
-        return []
-    namen = []
-    for attr, name in _VOM_VORGAENGER:
-        wert = getattr(vorgaenger, attr)
-        if attr not in werte and wert:
-            setattr(v, attr, wert)
-            namen.append(name)
-    return namen
+_NAME_FELD = {"zaehler": "Zählernummer", "malo_id": "MaLo-ID"}
 
 
 def _gesperrt(
@@ -212,7 +195,8 @@ def async_setup_services(hass: HomeAssistant) -> None:
                 vertragsbeginn=beginn, vertragsende=date(jahr, 12, 31),
                 arbeitspreis_ct=0, grundpreis_eur_monat=0,
             )
-            uebernommen = _vom_vorgaenger(daten, v, werte)
+            uebernommen = [_NAME_FELD[a] for a in EnergieStore.vom_vorgaenger(
+                daten, v, beginn, set(werte))]
         # erst auf einer Kopie prüfen, damit bei Fehlern nichts halb geändert ist
         neu_beginn = werte["vertragsbeginn"][1] if "vertragsbeginn" in werte else v.vertragsbeginn
         if neu_beginn.year != jahr:

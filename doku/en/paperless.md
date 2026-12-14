@@ -66,4 +66,6 @@ If a document is deleted in Paperless or its energy fields are cleared, the next
 
 **Rule “Paperless wins”:** if a contract has a Paperless document, Paperless is authoritative. Manual entries on such a contract are written back to Paperless so the next sync does not overwrite them. Values that come from Paperless cannot be changed in the internal storage. Without a document the internal storage applies. If Paperless is not (or no longer) configured, changes are only stored locally. If fetching fails, the stored data stays unchanged and a repair notice appears.
 
+**Meter number and MaLo ID** usually stay the same when you switch providers. If a contract document lacks them, the sync takes the value from Home Assistant or from the previous contract of the same energy type and adds it to the Paperless document. This keeps Paperless complete. If the document has a value, that value wins. If adding it fails (e.g. no edit permission), a warning is logged, the sync still succeeds and tries again next time.
+
 The token is stored in the config entry and never logged. Token, URL, MaLo ID and meter number are redacted in diagnostics downloads.

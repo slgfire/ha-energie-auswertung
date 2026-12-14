@@ -16,7 +16,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import CONF_PAPERLESS_TOKEN, CONF_PAPERLESS_URL, konfig
 from .models import EegAbrechnung, EnergieDaten, IstWert, Vertrag
-from .store import EnergieStore
+from .store import VOM_VORGAENGER, EnergieStore
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -269,6 +269,8 @@ class SyncErgebnis:
     abrechnungen: int = 0
     eeg: int = 0
     unvollstaendig: list[dict[str, Any]] = field(default_factory=list)
+    # (Dokument-ID, {Paperless-Feld: Wert}): in HA ergänzt, nach Paperless nachzutragen
+    nachtragen: list[tuple[int, dict[str, str]]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -438,6 +440,19 @@ def sync_in_store(
         v.sparte = sparte
         v.paperless_doc_id = d["id"]
 
+    # Zählernummer/MaLo-ID: fehlen sie im Dokument, gilt der Wert aus HA bzw. vom
+    # Vorgänger derselben Sparte. Er wird nach Paperless nachgetragen, damit Paperless
+    # die vollständige Quelle bleibt.
+    pl_feld = {a: f for f, a in VERTRAG_MAP.items()}
+    for d, cf, _ in sorted(vertraege_pl, key=lambda t: _datum(t[1]["Gültig ab"])):
+        v = next(x for x in daten.vertraege if x.paperless_doc_id == d["id"])
+        gesetzt = {a for a in VOM_VORGAENGER if pl_feld[a] in cf}
+        EnergieStore.vom_vorgaenger(daten, v, v.vertragsbeginn, gesetzt)
+        fehlt = {pl_feld[a]: getattr(v, a) for a in VOM_VORGAENGER
+                 if a not in gesetzt and getattr(v, a)}
+        if fehlt:
+            erg.nachtragen.append((d["id"], fehlt))
+
     # --- Ist-Werte (Teilrechnungen werden summiert)
     for (jahr, sparte), teile in abrechnungen.items():
         e = next((x for x in daten.ist_werte if x.jahr == jahr and x.sparte == sparte), None)
@@ -532,6 +547,14 @@ async def async_paperless_sync(hass: HomeAssistant, entry) -> SyncErgebnis:
             async_fehler_melden(hass, name)
         await _merken(laufzeit, {"ok": False, "fehler": name}, erfolg=False)
         raise
+    for doc_id, werte in erg.nachtragen:
+        # Nachtragen ist Zusatz: ein Fehler hier lässt den Sync gelingen,
+        # der nächste Lauf versucht es erneut
+        try:
+            await client.felder_setzen(doc_id, werte)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Zählernummer/MaLo-ID für Paperless-Dokument %s nicht nachgetragen: %s",
+                            doc_id, type(err).__name__)
     if erg.geaendert:
         await laufzeit.coordinator.async_neu_laden()
     async_fehler_zuruecksetzen(hass)

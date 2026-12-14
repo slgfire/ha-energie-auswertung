@@ -416,3 +416,82 @@ async def test_sync_stand_ueberlebt_neustart(setup_umgebung, aioclient_mock):
     assert nachher is not None
     assert nachher[0] == vorher[0]
     assert nachher[1]["vertraege"] == 1
+
+
+def _vorjahr(**kw):
+    return Vertrag(
+        id="alt", sparte="strom", anbieter="Alt", tarif="", vertragsbeginn=date(2025, 1, 1),
+        vertragsende=date(2025, 12, 31), arbeitspreis_ct=30, grundpreis_eur_monat=10,
+        zaehler="1EMH0012345", malo_id="DE000111", **kw)
+
+
+def test_sync_uebernimmt_zaehler_und_malo_vom_vorgaenger(felder, docs, korr):
+    daten = EnergieDaten(vertraege=[_vorjahr()])
+    erg = _sync(daten, [_doc(docs, 101)], felder, korr)
+    v = next(x for x in daten.vertraege if x.paperless_doc_id == 101)
+    assert (v.zaehler, v.malo_id) == ("1EMH0012345", "DE000111")
+    assert erg.nachtragen == [(101, {"Zählernummer": "1EMH0012345", "MaLo-ID": "DE000111"})]
+
+
+def test_sync_paperless_wert_hat_vorrang(felder, docs, korr):
+    daten = EnergieDaten(vertraege=[_vorjahr()])
+    doc = json.loads(json.dumps(_doc(docs, 101)))
+    doc["custom_fields"].append({"field": 19, "value": "NEU-1"})
+    erg = _sync(daten, [doc], felder, korr)
+    v = next(x for x in daten.vertraege if x.paperless_doc_id == 101)
+    assert (v.zaehler, v.malo_id) == ("NEU-1", "DE000111")
+    assert erg.nachtragen == [(101, {"MaLo-ID": "DE000111"})]
+
+
+def test_sync_ohne_vorgaenger_nichts_nachzutragen(felder, docs, korr):
+    daten = EnergieDaten()
+    erg = _sync(daten, [_doc(docs, 101)], felder, korr)
+    assert erg.nachtragen == [] and daten.vertraege[0].zaehler is None
+
+
+def test_sync_lokaler_wert_wird_nachgetragen(felder, docs, korr):
+    """Lokal schon vorhandene Zählernummer kommt auch ins Paperless-Dokument."""
+    eigen = Vertrag(
+        id="x", sparte="strom", anbieter="", tarif="", vertragsbeginn=date(2026, 1, 1),
+        vertragsende=date(2026, 12, 31), arbeitspreis_ct=1, grundpreis_eur_monat=1,
+        zaehler="LOKAL-7")
+    daten = EnergieDaten(vertraege=[eigen])
+    erg = _sync(daten, [_doc(docs, 101)], felder, korr)
+    assert eigen.zaehler == "LOKAL-7"
+    assert erg.nachtragen == [(101, {"Zählernummer": "LOKAL-7"})]
+
+
+async def _mit_vorjahr(hass):
+    entry = await _entry(hass)
+    daten = await entry.runtime_data.store.async_load()
+    daten.vertraege.append(_vorjahr())
+    await entry.runtime_data.store.async_save(daten)
+    return entry
+
+
+async def test_sync_schreibt_nachtrag_nach_paperless(setup_umgebung, aioclient_mock):
+    hass = setup_umgebung
+    entry = await _mit_vorjahr(hass)
+    _mock_paperless(aioclient_mock)
+    aioclient_mock.patch(re.compile(rf"^{URL}/api/documents/101/"), json={})
+    await async_paperless_sync(hass, entry)
+    patches = [c for c in aioclient_mock.mock_calls if c[0] == "PATCH"]
+    assert len(patches) == 1
+    werte = {f["field"]: f["value"] for f in patches[0][2]["custom_fields"]}
+    assert werte[19] == "1EMH0012345" and werte[18] == "DE000111"
+    daten = await entry.runtime_data.store.async_load()
+    v = next(x for x in daten.vertraege if x.paperless_doc_id == 101)
+    assert v.zaehler == "1EMH0012345"
+
+
+async def test_sync_nachtrag_fehler_bricht_sync_nicht_ab(setup_umgebung, aioclient_mock):
+    hass = setup_umgebung
+    entry = await _mit_vorjahr(hass)
+    _mock_paperless(aioclient_mock)
+    aioclient_mock.patch(re.compile(rf"^{URL}/api/documents/101/"), status=500)
+    erg = await async_paperless_sync(hass, entry)
+    assert erg.vertraege == 1
+    assert ir.async_get(hass).async_get_issue(DOMAIN, "paperless_fehler") is None
+    daten = await entry.runtime_data.store.async_load()
+    v = next(x for x in daten.vertraege if x.paperless_doc_id == 101)
+    assert v.malo_id == "DE000111"
