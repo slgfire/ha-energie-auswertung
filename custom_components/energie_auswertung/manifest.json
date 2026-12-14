@@ -4,10 +4,10 @@
   "codeowners": ["@slgfire"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "recorder", "lovelace"],
-  "documentation": "https://github.com/slgfire/ha-energie-auswertung",
+  "documentation": "https://slgfire.github.io/ha-energie-auswertung/",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/slgfire/ha-energie-auswertung/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.6.1"
+  "version": "0.6.2"
 }

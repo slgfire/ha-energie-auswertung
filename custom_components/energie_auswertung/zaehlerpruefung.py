@@ -23,7 +23,7 @@ _LOGGER = logging.getLogger(__name__)
 
 PRUEF_TAGE = 7
 STILL_NACH = timedelta(hours=72)
-LERNEN_URL = "https://github.com/slgfire/ha-energie-auswertung#h%C3%A4ufige-fragen"
+LERNEN_URL = "https://slgfire.github.io/ha-energie-auswertung/faq"
 PREFIX = "zaehler_"
 
 

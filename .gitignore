@@ -3,3 +3,6 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+doku/node_modules/
+doku/.vitepress/cache/
+doku/.vitepress/dist/

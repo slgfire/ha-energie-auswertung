@@ -1,0 +1,85 @@
+# FAQ
+
+::: details “Spurious jump detected” shows up under Repairs. What does it mean?
+
+A total meter briefly dropped, usually to 0, and then returned to its previous reading. This happens e.g. when an inverter restarts. Home Assistant treats this as a new meter and counts the whole meter reading a second time.
+
+- **Energie-Auswertung** detects this and removes such jumps. Its values are correct.
+- The **HA energy dashboard**, however, counts the jump, so it shows e.g. one day with 3,000 kWh.
+
+The fix is a filtered meter that only accepts rising values. Add this to `configuration.yaml` (or an included file under `template:`), replace `sensor.my_meter_total` with your meter and restart Home Assistant:
+
+```yaml
+template:
+  - triggers:
+      - trigger: state
+        entity_id: sensor.my_meter_total
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: template
+        value_template: "{{ states('sensor.my_meter_total') | float(0) > 0 }}"
+    sensor:
+      - name: My meter filtered
+        unique_id: my_meter_filtered
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        state: >
+          {% set new = states('sensor.my_meter_total') | float(0) %}
+          {% set old = this.state | float(0) %}
+          {% if old == 0 %}{{ new }}
+          {% elif new > old and new - old < 100 %}{{ new }}
+          {% else %}{{ old }}{% endif %}
+```
+
+Then use the filtered sensor in the HA energy dashboard instead of the original. Jumps already in the statistics can be corrected under **Developer tools → Statistics** (icon “Adjust sum”). The notice disappears by itself once there has been no jump for 7 days.
+
+:::
+
+::: details “Meter is not reporting”: what is broken?
+
+The meter has not reported a new value for more than 3 days or is unavailable. Usually the device is offline (inverter, Wi-Fi plug, pulse counter). Consumption and cost for that time are missing. The notice disappears as soon as values arrive again.
+
+:::
+
+::: details Why does the cost differ from my annual bill?
+
+The integration uses what Home Assistant measured and the prices from the contract. Differences come from missing readings (meter offline), a meter that measures slightly differently from the grid operator's meter, or, for gas, a different calorific value. For past years you can enter the real values from the bill as **actual values**; they then take precedence.
+
+:::
+
+::: details How is a provider change in the middle of a month calculated?
+
+Which contract applies is decided per day: if the new contract starts on the 17th, its price applies from the 17th. Consumption, however, comes from the statistics per month and is spread evenly over the days of that month. In December each day gets 1/31 of the December consumption, even if you used more on some days. The base fee is prorated per day.
+
+:::
+
+::: details What happens to periods without a contract (e.g. a dynamic tariff)?
+
+Days without a contract cost 0 € in the calculation. Their consumption is still counted, so the effective price of that year comes out too low. The number of such days is in the attribute `tage_ohne_vertrag` of the sensor “… costs year to date”. For a dynamic tariff you can enter a contract with your average price instead; not exact, but good enough for comparing years.
+
+:::
+
+::: details I don't get any notifications.
+
+Under **Configure → Notifications** check that a device is selected and the reminder is ticked. Reminders only arrive on the day they are due, always at 9 am. For “Notice deadline approaching” the contract needs a cancel-by date.
+
+:::
+
+::: details Do I need Paperless?
+
+No. Contracts, bonuses and actual values can also be entered via the forms in the dashboard. Paperless just saves typing.
+
+:::
+
+## Not supported
+
+- Heating oil (deliveries instead of a contract), district heating, wood/pellets
+- Dynamic tariffs (Tibber etc.), dual-rate (HT/NT) meters, water
+- Several meters per energy type (e.g. two gas meters)
+- UI languages other than German and English
+
+## Report a bug
+
+Please open an issue at <https://github.com/slgfire/ha-energie-auswertung/issues> with Home Assistant version, integration version and relevant log lines. Attach the diagnostics download from the integration's menu under Devices & services. It contains no tokens or meter numbers, but please check it briefly before posting it publicly.

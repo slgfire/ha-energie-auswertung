@@ -14,7 +14,7 @@ _LOGGER = logging.getLogger(__name__)
 
 ISSUE_PAPERLESS = "paperless_fehler"
 ISSUE_KARTEN = "karten_fehlen"
-LERNEN_URL = "https://github.com/slgfire/ha-energie-auswertung#voraussetzungen"
+LERNEN_URL = "https://slgfire.github.io/ha-energie-auswertung/installation#voraussetzungen"
 # (Teil der Ressourcen-URL, Anzeigename)
 BENOETIGTE_KARTEN = (
     ("apexcharts-card", "ApexCharts-Card"),
