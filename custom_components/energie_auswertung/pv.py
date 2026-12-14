@@ -60,6 +60,17 @@ def amortisation(
 ) -> dict[str, Any]:
     """Ertrag je Jahr und Amortisation der Anlage."""
     eeg = _eeg_satz(anlage)
+    ev_satz = anlage.eigenverbrauch_verguetung_ct
+    # Mischanlage: nur dieser Anteil wird vom Netzbetreiber vergütet
+    anteil = 1.0 if anlage.eeg_anteil_prozent is None else anlage.eeg_anteil_prozent / 100
+
+    def verguetung(einsp_kwh: float, eigen_kwh: float) -> tuple[float, float]:
+        """(Einspeisevergütung €, Eigenverbrauchsvergütung €)."""
+        return (
+            einsp_kwh * anteil * (eeg or 0) / 100,
+            eigen_kwh * anteil * (ev_satz or 0) / 100,
+        )
+
     ab = anlage.inbetriebnahme.year if anlage.inbetriebnahme else None
     jahre: list[dict[str, Any]] = []
     for jahr in sorted(jahreswerte):
@@ -70,7 +81,7 @@ def amortisation(
         ev = max((w.get("pv", 0) or 0) - ex, 0)
         ap = _arbeitspreis(vertraege, jahr, ist_werte)
         ersparnis = 0.0 if ap is None else ev * ap / 100
-        eins_eur = 0.0 if eeg is None else ex * eeg / 100
+        eins_eur, ev_eur = verguetung(ex, ev)
         eintrag: dict[str, Any] = {
             "jahr": jahr,
             "eigenverbrauch_kwh": round(ev),
@@ -78,7 +89,8 @@ def amortisation(
             "arbeitspreis_ct": ap,
             "ersparnis_eur": round(ersparnis, 2),
             "einspeisung_eur": round(eins_eur, 2),
-            "ertrag_eur": round(ersparnis + eins_eur, 2),
+            "eigenverbrauch_verguetung_eur": round(ev_eur, 2),
+            "ertrag_eur": round(ersparnis + eins_eur + ev_eur, 2),
             "laufend": jahr == heute.year,
         }
         if ap is None:
@@ -109,7 +121,9 @@ def amortisation(
             if neuester is None
             else basis["eigenverbrauch_kwh"] * neuester.arbeitspreis_ct / 100
         )
-        ertrag_pa = round(ersp + basis["einspeisung_kwh"] * (eeg or 0) / 100, 2)
+        ertrag_pa = round(
+            ersp + sum(verguetung(basis["einspeisung_kwh"], basis["eigenverbrauch_kwh"])), 2
+        )
 
     rest_jahre = None
     ca = None
@@ -125,5 +139,6 @@ def amortisation(
         "ertrag_pro_jahr_eur": ertrag_pa,
         "rest_jahre": rest_jahre,
         "amortisiert_ca": ca,
+        "eeg_anteil_prozent": anlage.eeg_anteil_prozent,
         "jahre": jahre,
     }

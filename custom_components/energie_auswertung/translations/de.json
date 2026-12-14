@@ -24,7 +24,14 @@
           "inbetriebnahme": "Inbetriebnahme",
           "investition_eur": "Investition (€)",
           "gutschriften_eur": "Bisherige Gutschriften (€)",
-          "eeg_verguetung_ct": "EEG-Vergütung (ct/kWh)"
+          "eeg_verguetung_ct": "EEG-Vergütung (ct/kWh)",
+          "eigenverbrauch_verguetung_ct": "Eigenverbrauchsvergütung (ct/kWh)",
+          "eeg_anteil_prozent": "Vergüteter Anteil (%)"
+        },
+        "data_description": {
+          "eeg_verguetung_ct": "Vergütung je eingespeister kWh. Liegen EEG-Abrechnungen aus Paperless vor, wird der Satz aus der neuesten Abrechnung berechnet.",
+          "eigenverbrauch_verguetung_ct": "Nur für Anlagen mit Inbetriebnahme 2009 bis Anfang 2012 (§ 33 Abs. 2 EEG 2009): Vergütung je selbst verbrauchter kWh (Erzeugung − Einspeisung). Sonst leer lassen.",
+          "eeg_anteil_prozent": "Nur für Mischanlagen (z. B. EEG-Anlage plus Steckersolar): Anteil, den der Netzbetreiber rechnerisch der EEG-Anlage zuordnet. Gilt für Einspeise- und Eigenverbrauchsvergütung. Leer = 100 %."
         }
       },
       "waermepumpe": {
@@ -113,7 +120,14 @@
           "inbetriebnahme": "Inbetriebnahme",
           "investition_eur": "Investition (€)",
           "gutschriften_eur": "Bisherige Gutschriften (€)",
-          "eeg_verguetung_ct": "EEG-Vergütung (ct/kWh)"
+          "eeg_verguetung_ct": "EEG-Vergütung (ct/kWh)",
+          "eigenverbrauch_verguetung_ct": "Eigenverbrauchsvergütung (ct/kWh)",
+          "eeg_anteil_prozent": "Vergüteter Anteil (%)"
+        },
+        "data_description": {
+          "eeg_verguetung_ct": "Vergütung je eingespeister kWh. Liegen EEG-Abrechnungen aus Paperless vor, wird der Satz aus der neuesten Abrechnung berechnet.",
+          "eigenverbrauch_verguetung_ct": "Nur für Anlagen mit Inbetriebnahme 2009 bis Anfang 2012 (§ 33 Abs. 2 EEG 2009): Vergütung je selbst verbrauchter kWh (Erzeugung − Einspeisung). Sonst leer lassen.",
+          "eeg_anteil_prozent": "Nur für Mischanlagen (z. B. EEG-Anlage plus Steckersolar): Anteil, den der Netzbetreiber rechnerisch der EEG-Anlage zuordnet. Gilt für Einspeise- und Eigenverbrauchsvergütung. Leer = 100 %."
         }
       },
       "waermepumpe": {

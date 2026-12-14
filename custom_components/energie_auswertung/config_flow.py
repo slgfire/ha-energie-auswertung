@@ -73,7 +73,14 @@ from .statistik import gas_einheit, hat_statistik
 from .store import EnergieStore
 
 CONF_PAPERLESS_VERBINDEN = "paperless_verbinden"
-PV_FELDER = ("inbetriebnahme", "investition_eur", "gutschriften_eur", "eeg_verguetung_ct")
+PV_FELDER = (
+    "inbetriebnahme",
+    "investition_eur",
+    "gutschriften_eur",
+    "eeg_verguetung_ct",
+    "eigenverbrauch_verguetung_ct",
+    "eeg_anteil_prozent",
+)
 SPARTEN = ["strom", "pv", "waermepumpe", "gas"]
 
 
@@ -81,8 +88,15 @@ def _sensor(device_class: str | list[str] = "energy") -> EntitySelector:
     return EntitySelector(EntitySelectorConfig(domain="sensor", device_class=device_class))
 
 
-def _zahl(min_: float = 0, step: float | str = "any", unit: str | None = None):
+def _zahl(
+    min_: float = 0,
+    step: float | str = "any",
+    unit: str | None = None,
+    max_: float | None = None,
+):
     cfg = NumberSelectorConfig(min=min_, step=step, mode=NumberSelectorMode.BOX)
+    if max_ is not None:
+        cfg["max"] = max_
     if unit:
         cfg["unit_of_measurement"] = unit
     return NumberSelector(cfg)
@@ -205,6 +219,8 @@ class _Schritte:
                         ("investition_eur", _zahl(unit="€")),
                         ("gutschriften_eur", _zahl(unit="€")),
                         ("eeg_verguetung_ct", _zahl(unit="ct/kWh")),
+                        ("eigenverbrauch_verguetung_ct", _zahl(unit="ct/kWh")),
+                        ("eeg_anteil_prozent", _zahl(unit="%", max_=100)),
                     )
                 },
             }
@@ -500,6 +516,8 @@ class EnergieOptionsFlow(_Schritte, OptionsFlow):
             "investition_eur": pv.investition_eur,
             "gutschriften_eur": pv.gutschriften_eur,
             "eeg_verguetung_ct": pv.eeg_verguetung_ct,
+            "eigenverbrauch_verguetung_ct": pv.eigenverbrauch_verguetung_ct,
+            "eeg_anteil_prozent": pv.eeg_anteil_prozent,
         }
         return {k: v for k, v in werte.items() if v is not None}
 
@@ -525,5 +543,7 @@ class EnergieOptionsFlow(_Schritte, OptionsFlow):
                 alle.pv.investition_eur = start.get("investition_eur")
                 alle.pv.gutschriften_eur = start.get("gutschriften_eur") or 0
                 alle.pv.eeg_verguetung_ct = start.get("eeg_verguetung_ct")
+                alle.pv.eigenverbrauch_verguetung_ct = start.get("eigenverbrauch_verguetung_ct")
+                alle.pv.eeg_anteil_prozent = start.get("eeg_anteil_prozent")
                 await store.async_save(alle)
         return self.async_create_entry(data=daten)

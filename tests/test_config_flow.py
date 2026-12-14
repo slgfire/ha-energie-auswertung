@@ -76,6 +76,8 @@ async def test_flow_alle_sparten_mit_pv_daten(setup_umgebung):
             "investition_eur": 12000,
             "gutschriften_eur": 150,
             "eeg_verguetung_ct": 8.2,
+            "eigenverbrauch_verguetung_ct": 25.01,
+            "eeg_anteil_prozent": 80,
         },
     )
     assert res["step_id"] == "waermepumpe"
@@ -97,6 +99,8 @@ async def test_flow_alle_sparten_mit_pv_daten(setup_umgebung):
         "investition_eur": 12000,
         "gutschriften_eur": 150,
         "eeg_verguetung_ct": 8.2,
+        "eigenverbrauch_verguetung_ct": 25.01,
+        "eeg_anteil_prozent": 80,
     }
     await hass.async_block_till_done()
     entry = hass.config_entries.async_entries(DOMAIN)[0]
@@ -104,6 +108,8 @@ async def test_flow_alle_sparten_mit_pv_daten(setup_umgebung):
     daten = await EnergieStore(hass, entry.entry_id).async_load()
     assert daten.pv.investition_eur == 12000
     assert daten.pv.eeg_verguetung_ct == 8.2
+    assert daten.pv.eigenverbrauch_verguetung_ct == 25.01
+    assert daten.pv.eeg_anteil_prozent == 80
     assert daten.pv.inbetriebnahme.isoformat() == "2023-05-01"
 
 

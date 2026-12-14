@@ -126,3 +126,56 @@ def test_ap_aus_abrechnung_wenn_kein_vertrag_im_jahr():
     w = {2025: {"pv": 1000, "einspeisung": 400}, 2026: {"pv": 500, "einspeisung": 100}}
     r = amortisation(anlage, w, v, date(2026, 6, 1), ist)
     assert [j["arbeitspreis_ct"] for j in r["jahre"]] == [37.17, 30.48]
+
+
+def test_eigenverbrauchsverguetung_eeg_2009():
+    # § 33 Abs. 2 EEG 2009: auch selbst verbrauchter Strom wird vergütet
+    anlage = PvAnlage(
+        investition_eur=20000, eeg_verguetung_ct=43.01, eigenverbrauch_verguetung_ct=25.01
+    )
+    r = amortisation(
+        anlage,
+        {2025: {"pv": 10000, "einspeisung": 6000}},
+        [_strom(date(2025, 1, 1), date(2025, 12, 31), 30.0)],
+        date(2026, 1, 5),
+    )
+    j = r["jahre"][0]
+    assert j["ersparnis_eur"] == 1200.0
+    assert j["einspeisung_eur"] == 2580.6
+    assert j["eigenverbrauch_verguetung_eur"] == 1000.4
+    assert j["ertrag_eur"] == 4781.0
+    assert r["ertrag_pro_jahr_eur"] == 4781.0
+    assert r["eeg_anteil_prozent"] is None
+
+
+def test_mischanlage_nur_anteil_verguetet():
+    anlage = PvAnlage(
+        investition_eur=20000, eeg_verguetung_ct=43.01,
+        eigenverbrauch_verguetung_ct=25.01, eeg_anteil_prozent=80,
+    )
+    r = amortisation(
+        anlage,
+        {2025: {"pv": 10000, "einspeisung": 6000}},
+        [_strom(date(2025, 1, 1), date(2025, 12, 31), 30.0)],
+        date(2026, 1, 5),
+    )
+    j = r["jahre"][0]
+    # Ersparnis (vermiedener Netzbezug) bleibt voll, nur die Vergütung wird gekürzt
+    assert j["ersparnis_eur"] == 1200.0
+    assert j["einspeisung_eur"] == 2064.48
+    assert j["eigenverbrauch_verguetung_eur"] == 800.32
+    assert j["ertrag_eur"] == 4064.8
+    assert r["ertrag_pro_jahr_eur"] == 4064.8
+    assert r["eeg_anteil_prozent"] == 80
+
+
+def test_ohne_neue_felder_keine_eigenverbrauchsverguetung():
+    r = amortisation(
+        PvAnlage(investition_eur=1000, eeg_verguetung_ct=8.0),
+        {2025: {"pv": 1000, "einspeisung": 500}},
+        [_strom(date(2025, 1, 1), date(2025, 12, 31), 30.0)],
+        date(2026, 1, 5),
+    )
+    j = r["jahre"][0]
+    assert j["eigenverbrauch_verguetung_eur"] == 0.0
+    assert j["ertrag_eur"] == 150.0 + 40.0

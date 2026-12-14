@@ -372,9 +372,12 @@ class EnergieZeitstrahlCard extends HTMLElement {
           ? ` <a href="${ESC(`${url}/documents/${encodeURIComponent(e.paperless_doc_id)}/details`)}" target="_blank" rel="noopener">Paperless</a>` : "";
         return `<tr><td>${t("EEG-Abrechnung")}</td><td>${zeitraum}: ${zahl(e.einspeisung_kwh)} kWh → <b>${euro(e.verguetung_eur)}</b>${ct}${link}</td></tr>`;
       }).join("");
+    const ap = am.attributes.eeg_anteil_prozent;
+    const anteil = istZahl(ap) && ap < 100 ? ` (${zahl(ap)} % ${t("vergütet")})` : "";
     const info = `<div class="info"><div class="ih">PV ${y}${r.laufend ? " · " + t("bis heute") : ""}</div><table>
       <tr><td>${t("selbst genutzt")}</td><td>${zahl(r.eigenverbrauch_kwh)} kWh × ${zahl(r.arbeitspreis_ct, 2)} ct = <b>${euro(r.ersparnis_eur, 0)}</b> ${t("gespart")}</td></tr>
-      <tr><td>${t("eingespeist")}</td><td>${zahl(r.einspeisung_kwh)} kWh → ${euro(r.einspeisung_eur, 0)}</td></tr>
+      <tr><td>${t("eingespeist")}</td><td>${zahl(r.einspeisung_kwh)} kWh → ${euro(r.einspeisung_eur, 0)}${anteil}</td></tr>
+      ${r.eigenverbrauch_verguetung_eur > 0 ? `<tr><td>${t("Eigenverbrauchsvergütung")}</td><td>${euro(r.eigenverbrauch_verguetung_eur, 0)}</td></tr>` : ""}
       <tr><td>${t("Ertrag")}</td><td><b>${euro(r.ertrag_eur, 0)}</b></td></tr>
       ${eeg}
       ${r.hinweis ? `<tr><td>${t("Hinweis")}</td><td><small>${ESC(r.hinweis)}</small></td></tr>` : ""}
@@ -964,7 +967,7 @@ function pvBilanz(a, vt, nav, mushroom) {
     primary: `{% set a = states['${a}'].attributes %}{% if a.investition_netto_eur is number %}{% set b = a.amortisiert_eur - a.investition_netto_eur %}` +
       `${t("Bilanz")} {{ '+' if b > 0 }}{{ ${f("b")} }} € · {{ states('${a}')${J_KOMMA()} }} % ${t("amortisiert")}{% else %}${t("Investition fehlt")}{% endif %}`,
     secondary: `{% set a = states['${a}'].attributes %}{% for r in a.jahre or [] %}{{ r.jahr }}{{ ' ${t("bisher")}' if r.laufend }}: +{{ ${f("r.ertrag_eur")} }} €{{ ' · ' if not loop.last }}{% endfor %}` +
-      `{% set aus = (a.eeg_abrechnungen or []) | map(attribute='verguetung_eur') | sum %}{% set soll = (a.jahre or []) | map(attribute='einspeisung_eur') | sum %}` +
+      `{% set aus = (a.eeg_abrechnungen or []) | map(attribute='verguetung_eur') | sum %}{% set soll = (a.jahre or []) | map(attribute='einspeisung_eur') | sum + (a.jahre or []) | map(attribute='eigenverbrauch_verguetung_eur', default=0) | sum %}` +
       ` · ${t("davon EEG")} {{ ${f("aus")} }} € ${t("erhalten")}, {{ ${f("[soll - aus, 0]|max")} }} € ${t("offen")}` +
       ` · ${t("im Plus ca.")} {{ as_timestamp(a.amortisiert_ca)|timestamp_custom('%m/%Y') if a.amortisiert_ca else '–' }}`,
     features: [{ type: "bar-gauge", min: 0, max: 100 }],
@@ -1291,6 +1294,8 @@ const EN_TEXTE = {
   "effektiv": "effective",
   "effektiver Preis inkl. Grundpreis & Bonus:": "effective price incl. standing charge & bonus:",
   "eingespeist": "fed in",
+  "vergütet": "remunerated",
+  "Eigenverbrauchsvergütung": "Self-consumption payment",
   "erhalten": "received",
   "fehlt": "missing",
   "fehlt noch": "still missing",

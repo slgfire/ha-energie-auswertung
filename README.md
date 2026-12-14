@@ -52,7 +52,11 @@ Home-Assistant-Integration für Energiekosten und Verbrauch: Verträge und Tarif
 1. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Energie-Auswertung.**
 2. **Sparten:** Strom ist immer dabei. Dazu PV, Wärmepumpe und Gas nach Bedarf wählen.
 3. **Strom:** Netzbezug-Zähler, optional Einspeise-Zähler.
-4. **PV** (falls gewählt): Erzeugungszähler. Inbetriebnahme, Investition, bisherige Gutschriften und EEG-Vergütung sind optional und später ergänzbar.
+4. **PV** (falls gewählt): Erzeugungszähler. Inbetriebnahme, Investition, bisherige Gutschriften und EEG-Vergütung sind optional und später ergänzbar. Für Sonderfälle gibt es zwei weitere optionale Felder:
+   - **Eigenverbrauchsvergütung:** nur für Anlagen mit Inbetriebnahme 2009 bis Anfang 2012 (§ 33 Abs. 2 EEG 2009). Vergütet wird jede selbst verbrauchte kWh (Erzeugung − Einspeisung), zusätzlich zur Ersparnis beim Strombezug.
+   - **Vergüteter Anteil (%):** für Mischanlagen, z. B. EEG-Anlage plus Steckersolar mit Speicher. Der Netzbetreiber vergütet nur den Anteil, der rechnerisch auf die EEG-Anlage entfällt. Der Prozentwert gilt für Einspeise- und Eigenverbrauchsvergütung, die Ersparnis bleibt voll. Leer heißt 100 %.
+
+   Mehrere Erzeugungszähler (z. B. Dach plus Balkon) vorher zusammenzählen: Helfer **Template → Template-Sensor** mit z. B. `{{ states('sensor.pv_dach')|float(0) + states('sensor.pv_balkon')|float(0) }}`, Einheit kWh, Geräteklasse Energie, Zustandsklasse „Gesamt steigend“. Diesen Sensor hier eintragen. Die Statistik beginnt erst ab dem Anlegen des Helfers.
 5. **Wärmepumpe** (falls gewählt): Zähler und Art:
    - **Eigener Zähler:** Die Wärmepumpe hat einen eigenen Stromzähler des Netzbetreibers und einen eigenen Tarif (Wärmepumpenstrom). Sie wird eine eigene Sparte mit eigenen Verträgen und Kosten-Sensoren.
    - **Zwischenzähler:** Die Wärmepumpe läuft über den normalen Hausstrom und wird nur zusätzlich gemessen, z. B. mit einem Shelly in der Zuleitung. Sie braucht keinen eigenen Vertrag. Der Sensor **Wärmepumpe Anteil Stromkosten** zeigt ihren Anteil: Stromkosten × kWh der Wärmepumpe ÷ gesamter Hausverbrauch (Netzbezug plus PV-Eigenverbrauch).

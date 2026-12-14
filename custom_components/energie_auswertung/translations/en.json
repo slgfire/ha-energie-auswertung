@@ -24,7 +24,14 @@
           "inbetriebnahme": "Commissioning date",
           "investition_eur": "Investment (EUR)",
           "gutschriften_eur": "Credits so far (EUR)",
-          "eeg_verguetung_ct": "Feed-in tariff (ct/kWh)"
+          "eeg_verguetung_ct": "Feed-in tariff (ct/kWh)",
+          "eigenverbrauch_verguetung_ct": "Self-consumption tariff (ct/kWh)",
+          "eeg_anteil_prozent": "Remunerated share (%)"
+        },
+        "data_description": {
+          "eeg_verguetung_ct": "Payment per kWh fed into the grid. If feed-in statements from Paperless exist, the rate is taken from the newest one.",
+          "eigenverbrauch_verguetung_ct": "Only for German systems commissioned 2009 to early 2012 (§ 33(2) EEG 2009): payment per self-consumed kWh (generation − feed-in). Otherwise leave empty.",
+          "eeg_anteil_prozent": "Only for mixed systems (e.g. EEG system plus balcony solar): share the grid operator attributes to the EEG system. Applies to feed-in and self-consumption payments. Empty = 100 %."
         }
       },
       "waermepumpe": {
@@ -113,7 +120,14 @@
           "inbetriebnahme": "Commissioning date",
           "investition_eur": "Investment (EUR)",
           "gutschriften_eur": "Credits so far (EUR)",
-          "eeg_verguetung_ct": "Feed-in tariff (ct/kWh)"
+          "eeg_verguetung_ct": "Feed-in tariff (ct/kWh)",
+          "eigenverbrauch_verguetung_ct": "Self-consumption tariff (ct/kWh)",
+          "eeg_anteil_prozent": "Remunerated share (%)"
+        },
+        "data_description": {
+          "eeg_verguetung_ct": "Payment per kWh fed into the grid. If feed-in statements from Paperless exist, the rate is taken from the newest one.",
+          "eigenverbrauch_verguetung_ct": "Only for German systems commissioned 2009 to early 2012 (§ 33(2) EEG 2009): payment per self-consumed kWh (generation − feed-in). Otherwise leave empty.",
+          "eeg_anteil_prozent": "Only for mixed systems (e.g. EEG system plus balcony solar): share the grid operator attributes to the EEG system. Applies to feed-in and self-consumption payments. Empty = 100 %."
         }
       },
       "waermepumpe": {

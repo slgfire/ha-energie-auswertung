@@ -129,6 +129,10 @@ class PvAnlage:
     investition_eur: float | None = None
     gutschriften_eur: float = 0
     eeg_verguetung_ct: float | None = None
+    # EEG 2009–2012: Vergütung auch für selbst verbrauchten Strom (§ 33 Abs. 2)
+    eigenverbrauch_verguetung_ct: float | None = None
+    # Mischanlage: Anteil (%), der rechnerisch auf die EEG-Anlage entfällt
+    eeg_anteil_prozent: float | None = None
     eeg_abrechnungen: list[EegAbrechnung] = field(default_factory=list)
 
     @classmethod

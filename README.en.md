@@ -49,7 +49,11 @@ Home Assistant integration for energy costs and consumption: contracts and tarif
 1. **Settings → Devices & services → Add integration → Energie-Auswertung.**
 2. **Energy types:** electricity is always included. Add PV, heat pump and gas as needed.
 3. **Electricity:** grid import meter, optionally grid export meter.
-4. **PV** (if selected): generation meter. Commissioning date, investment, credits received so far and feed-in tariff are optional and can be added later.
+4. **PV** (if selected): generation meter. Commissioning date, investment, credits received so far and feed-in tariff are optional and can be added later. Two more optional fields cover special cases:
+   - **Self-consumption tariff:** only for German systems commissioned 2009 to early 2012 (§ 33(2) EEG 2009). Every self-consumed kWh (generation − feed-in) is paid, on top of the savings on grid power.
+   - **Remunerated share (%):** for mixed systems, e.g. an EEG system plus balcony solar with a battery. The grid operator only pays for the share attributed to the EEG system. The percentage applies to feed-in and self-consumption payments; the savings stay in full. Empty means 100 %.
+
+   Add up several generation meters (e.g. roof plus balcony) first: helper **Template → Template sensor** with e.g. `{{ states('sensor.pv_roof')|float(0) + states('sensor.pv_balcony')|float(0) }}`, unit kWh, device class Energy, state class "Total increasing". Select that sensor here. Its statistics only start when the helper is created.
 5. **Heat pump** (if selected): meter and type:
    - **Own meter:** The heat pump has its own utility meter and its own tariff (heat pump electricity). It becomes a separate energy type with its own contracts and cost sensors.
    - **Sub-meter:** The heat pump runs on normal household electricity and is only measured additionally, e.g. with a Shelly in the supply line. It needs no contract of its own. The sensor **Heat pump share of electricity costs** shows its share: electricity costs × heat pump kWh ÷ total household consumption (grid import plus PV self-consumption).

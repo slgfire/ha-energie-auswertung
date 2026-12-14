@@ -86,6 +86,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnergieConfigEntry) -> b
         daten.pv.investition_eur = start.get("investition_eur")
         daten.pv.gutschriften_eur = start.get("gutschriften_eur") or 0
         daten.pv.eeg_verguetung_ct = start.get("eeg_verguetung_ct")
+        daten.pv.eigenverbrauch_verguetung_ct = start.get("eigenverbrauch_verguetung_ct")
+        daten.pv.eeg_anteil_prozent = start.get("eeg_anteil_prozent")
         await store.async_save(daten)
     if "pv_start" in entry.data:
         # Nur einmal übernehmen; sonst käme gelöschte PV-Daten beim nächsten Start zurück
