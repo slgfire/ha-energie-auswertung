@@ -18,7 +18,7 @@
       },
       "pv": {
         "title": "PV",
-        "description": "Die Angaben zur Anlage sind optional und können später ergänzt werden.",
+        "description": "Die Angaben zur Anlage sind optional und können später ergänzt werden.\n\nBalkonkraftwerk ohne Einspeisevergütung: EEG-Vergütung leer lassen und die Anschaffungskosten als Investition eintragen. Die Ersparnis ergibt sich dann aus dem Eigenverbrauch × Arbeitspreis.",
         "data": {
           "pv": "PV-Erzeugungszähler",
           "inbetriebnahme": "Inbetriebnahme",
@@ -114,7 +114,7 @@
       },
       "pv": {
         "title": "PV",
-        "description": "Die Angaben zur Anlage sind optional und können später ergänzt werden.",
+        "description": "Die Angaben zur Anlage sind optional und können später ergänzt werden.\n\nBalkonkraftwerk ohne Einspeisevergütung: EEG-Vergütung leer lassen und die Anschaffungskosten als Investition eintragen. Die Ersparnis ergibt sich dann aus dem Eigenverbrauch × Arbeitspreis.",
         "data": {
           "pv": "PV-Erzeugungszähler",
           "inbetriebnahme": "Inbetriebnahme",

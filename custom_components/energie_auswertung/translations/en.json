@@ -18,7 +18,7 @@
       },
       "pv": {
         "title": "PV",
-        "description": "Plant details are optional.",
+        "description": "Plant details are optional and can be added later.\n\nBalcony solar without feed-in payment: leave the feed-in tariff empty and enter the purchase price as investment. Savings are then self-consumption × energy price.",
         "data": {
           "pv": "PV production meter",
           "inbetriebnahme": "Commissioning date",
@@ -114,7 +114,7 @@
       },
       "pv": {
         "title": "PV",
-        "description": "Plant details are optional.",
+        "description": "Plant details are optional and can be added later.\n\nBalcony solar without feed-in payment: leave the feed-in tariff empty and enter the purchase price as investment. Savings are then self-consumption × energy price.",
         "data": {
           "pv": "PV production meter",
           "inbetriebnahme": "Commissioning date",

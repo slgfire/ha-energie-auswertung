@@ -828,9 +828,9 @@ function apexMonat(titel, quelle, zaehler, farbe) {
     },
     grid_options: { columns: 12 },
     series: [
-      { entity: quelle, name: t("dieses Jahr"), type: "column", color: farbe, unit: "kWh", float_precision: 1,
+      { entity: quelle, name: t("dieses Jahr"), type: "column", color: farbe, unit: "kWh", float_precision: 1, show: { legend_value: false },
         data_generator: gen(0) },
-      { entity: quelle, name: t("Vorjahr"), type: "column", color: "#5D6B82", unit: "kWh", float_precision: 1,
+      { entity: quelle, name: t("Vorjahr"), type: "column", color: "#5D6B82", unit: "kWh", float_precision: 1, show: { legend_value: false },
         data_generator: gen(1) },
     ],
   };
