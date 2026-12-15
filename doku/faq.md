@@ -85,6 +85,23 @@ Als **PV** einrichten: Erzeugungszähler ist der kWh-Zähler des Wechselrichters
 
 :::
 
+::: details Meine Wärmepumpe hängt in Kaskade (WP-Zähler vor dem Hausstromzähler). Geht das?
+
+Ja, mit Lesekopf an beiden Zählern. Bei der Kaskade misst der vordere Zähler (WP-Zähler) alles, der Hausstromzähler dahinter nur den Haushalt. Die Wärmepumpe ergibt sich als Differenz.
+
+- **Strom → Netzbezug:** Bezug vom Hausstromzähler
+- **Strom → Einspeisung:** Einspeisung vom vorderen Zähler (was wirklich ins Netz geht)
+- **Wärmepumpe → Eigener Zähler:** ein Template-Sensor (kWh, Geräteklasse Energie, Zustandsklasse „Gesamt steigend“) mit der Differenz:
+
+```jinja
+{{ states('sensor.vorne_bezug')|float(0) - states('sensor.haus_bezug')|float(0)
+   + states('sensor.haus_einspeisung')|float(0) - states('sensor.vorne_einspeisung')|float(0) }}
+```
+
+Die Einspeise-Werte braucht es, wenn die PV hinter dem Hausstromzähler hängt: PV-Überschuss aus dem Haus geht zuerst in die Wärmepumpe, bevor er ins Netz fließt. Liefert der Hausstromzähler keine Einspeisung, die beiden Einspeise-Werte weglassen; die Wärmepumpe fällt dann etwas zu hoch aus, wenn PV-Strom in sie fließt.
+
+:::
+
 ::: details Brauche ich Paperless?
 
 Nein. Verträge, Boni und Ist-Werte lassen sich auch über die Formulare im Dashboard eintragen. Paperless spart nur das Abtippen.

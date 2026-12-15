@@ -85,6 +85,23 @@ Set it up as **PV**: the generation meter is the kWh counter of the inverter or 
 
 :::
 
+::: details My heat pump is wired in cascade (heat pump meter before the household meter). Does that work?
+
+Yes, with a reader on both meters. In a cascade the front meter (heat pump meter) measures everything, the household meter behind it only the household. The heat pump is the difference.
+
+- **Electricity → grid import:** import of the household meter
+- **Electricity → grid export:** export of the front meter (what actually goes to the grid)
+- **Heat pump → Dedicated meter:** a template sensor (kWh, device class Energy, state class "Total increasing") with the difference:
+
+```jinja
+{{ states('sensor.front_import')|float(0) - states('sensor.house_import')|float(0)
+   + states('sensor.house_export')|float(0) - states('sensor.front_export')|float(0) }}
+```
+
+The export values are needed if the PV is behind the household meter: PV surplus from the house goes into the heat pump first before reaching the grid. If the household meter has no export register, leave out both export values; the heat pump then comes out slightly too high when PV power flows into it.
+
+:::
+
 ::: details Do I need Paperless?
 
 No. Contracts, bonuses and actual values can also be entered via the forms in the dashboard. Paperless just saves typing.
