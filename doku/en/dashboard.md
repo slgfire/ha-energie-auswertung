@@ -35,6 +35,8 @@ An existing contract is changed with the same form; in the dashboard the button 
 2. The form fills in the stored values and shows “Existing contract …” above it.
 3. Change only what is new (e.g. bonus or instalment) and save. Fields you leave untouched stay as they are.
 
+**Bills** and **bonuses** are corrected the same way: in **Enter actual value** or **Bonus received**, choose year and energy type and the form fills in the stored values. Unlike contracts, saving here **replaces** the old entry completely, so keep the pre-filled values and change only what is wrong. A bill from Paperless is changed in Paperless. **Cancelled** is simply set again (also back to “not cancelled”).
+
 If the form finds no contract, it creates a new one. The new contract then takes the **meter number** and **MaLo ID** from the last contract of the same energy type, unless you enter them yourself. For privacy reasons both are not in the sensor attributes, so they do not appear in the pre-filled form.
 
 The settings from the setup (meters, PV system with investment and EEG tariff, Paperless, notifications) are changed under **Settings → Devices & services → Energie-Auswertung → Configure**.

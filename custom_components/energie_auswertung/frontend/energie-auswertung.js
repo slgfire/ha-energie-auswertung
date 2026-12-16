@@ -690,13 +690,49 @@ class EnergieEingabeCard extends HTMLElement {
     h.hidden = !text;
   }
 
-  /** Verträge aus dem Diagnose-Sensor (ohne Zählernummer und MaLo-ID). */
-  _vertraege() {
+  /** Verträge bzw. Abrechnungen aus dem Diagnose-Sensor (ohne Zählernummer und MaLo-ID). */
+  _diagnose(attr) {
     for (const st of Object.values((this._hass && this._hass.states) || {})) {
       const a = st.attributes || {};
-      if (st.entity_id.startsWith("sensor.") && Array.isArray(a.vertraege) && Array.isArray(a.ist_werte)) return a.vertraege;
+      if (st.entity_id.startsWith("sensor.") && Array.isArray(a.vertraege) && Array.isArray(a.ist_werte)) return a[attr];
     }
     return [];
+  }
+
+  _vertraege() {
+    return this._diagnose("vertraege");
+  }
+
+  /** Was die Aktion überschreiben würde: Feld → gespeicherter Wert, dazu Kennung und Hinweis. */
+  _quelle(d) {
+    const a = this._config.aktion;
+    const tag = (s) => (EN ? s : String(s).split("-").reverse().join("."));
+    if (a === "ist_wert_eintragen") {
+      if (!d.sparte || !d.jahr) return null;
+      const e = this._diagnose("ist_werte").find((x) => x.sparte === d.sparte && String(x.jahr) === String(d.jahr));
+      if (!e) return null;
+      const w = { verbrauch_kwh: e.verbrauch_kwh, kosten_vor_bonus: e.kosten_brutto_eur, bonus: e.bonus_eur,
+        anbieter: e.anbieter, hinweis: e.hinweis };
+      // effektiv wird aus vor Bonus − Bonus berechnet; nur ohne Bruttowert vorausfüllen
+      if (e.kosten_brutto_eur == null) w.kosten_effektiv = e.kosten_effektiv_eur;
+      return { id: `${e.jahr}-${e.sparte}`, werte: w,
+        hinweis: t("Bestehende Abrechnung {a}: Die Werte sind vorausgefüllt. Beim Speichern wird sie ersetzt.", { a: e.jahr }) };
+    }
+    const v = this._bestehend(d);
+    if (!v) return null;
+    const b = { a: v.anbieter, b: tag(v.vertragsbeginn) };
+    if (a === "bonus_erhalten") {
+      return { id: v.id, werte: { betrag: v.bonus_ausgezahlt_eur, datum: v.bonus_ausgezahlt_am },
+        hinweis: v.bonus_ausgezahlt_am != null
+          ? t("Vertrag {a} ({b}): Bonus bereits eingetragen, die Werte sind vorausgefüllt.", b)
+          : t("Vertrag {a} ({b})", b) };
+    }
+    const w = {};
+    for (const f of Object.keys(this._felder || {})) {
+      if (!["jahr", "sparte", "gueltig_ab"].includes(f)) w[f] = v[VERTRAG_ATTR[f] || f];
+    }
+    return { id: v.id, werte: w,
+      hinweis: t("Bestehender Vertrag {a} ({b}): Die Werte sind vorausgefüllt. Ändere nur, was neu ist.", b) };
   }
 
   /** Vertrag, den die Aktion ergänzen würde – gleiche Regel wie im Backend. */
@@ -709,20 +745,19 @@ class EnergieEingabeCard extends HTMLElement {
     return im[0] || null;
   }
 
-  /** Beim Ergänzen die Werte des bestehenden Vertrags vorausfüllen. */
+  /** Beim Ändern die gespeicherten Werte vorausfüllen (Vertrag, Abrechnung, Bonus). */
   _vorbelegen(d) {
-    if (this._config.aktion !== "vertrag_eintragen") return d;
-    const v = this._bestehend(d);
-    const id = v ? v.id : null;
+    if (!["vertrag_eintragen", "ist_wert_eintragen", "bonus_erhalten"].includes(this._config.aktion)) return d;
+    const q = this._quelle(d);
+    const id = q ? q.id : null;
     if (id === this._vorbelegtId) return d;
     const neu = { ...d };
     // vorher vorausgefüllte, nicht geänderte Werte wieder entfernen
     for (const [k, w] of Object.entries(this._auto)) if (neu[k] === w) delete neu[k];
     this._auto = {};
-    if (v) {
-      for (const f of Object.keys(this._felder || {})) {
-        if (["jahr", "sparte", "gueltig_ab"].includes(f)) continue;
-        const w = v[VERTRAG_ATTR[f] || f];
+    if (q) {
+      for (const [f, w] of Object.entries(q.werte)) {
+        if (!(f in (this._felder || {}))) continue;
         if (w === null || w === undefined || w === "") continue;
         if (neu[f] !== undefined && neu[f] !== null && neu[f] !== "") continue;
         neu[f] = w;
@@ -730,7 +765,7 @@ class EnergieEingabeCard extends HTMLElement {
       }
     }
     this._vorbelegtId = id;
-    this._hinweis(v ? t("Bestehender Vertrag {a} ({b}): Die Werte sind vorausgefüllt. Ändere nur, was neu ist.", { a: v.anbieter, b: EN ? v.vertragsbeginn : String(v.vertragsbeginn).split("-").reverse().join(".") }) : "");
+    this._hinweis(q ? q.hinweis : "");
     return neu;
   }
 
@@ -738,7 +773,8 @@ class EnergieEingabeCard extends HTMLElement {
     const daten = {};
     for (const [k, w] of Object.entries(this._daten || {})) {
       if (w === undefined || w === null || w === "") continue;
-      if (this._auto && k in this._auto && this._auto[k] === w) continue;
+      // Nur der Vertrag wird ergänzt; Abrechnung und Bonus ersetzen, brauchen also alle Werte
+      if (this._config.aktion === "vertrag_eintragen" && this._auto && k in this._auto && this._auto[k] === w) continue;
       daten[k] = w;
     }
     const knopf = this.shadowRoot.querySelector('[data-a="senden"]');
@@ -1305,6 +1341,9 @@ const EN_TEXTE = {
   "Gas": "Gas",
   "Gespeichert.": "Saved.",
   "Bestehender Vertrag {a} ({b}): Die Werte sind vorausgefüllt. Ändere nur, was neu ist.": "Existing contract {a} ({b}): the values are filled in. Only change what is new.",
+  "Bestehende Abrechnung {a}: Die Werte sind vorausgefüllt. Beim Speichern wird sie ersetzt.": "Existing bill {a}: the values are filled in. Saving replaces it.",
+  "Vertrag {a} ({b}): Bonus bereits eingetragen, die Werte sind vorausgefüllt.": "Contract {a} ({b}): bonus already entered, the values are filled in.",
+  "Vertrag {a} ({b})": "Contract {a} ({b})",
   "Gewinnschwelle": "Break-even",
   "Grundpreis": "Standing charge",
   "Hinweis": "Note",

@@ -35,6 +35,8 @@ Ein bestehender Vertrag wird über dasselbe Formular geändert, im Dashboard hei
 2. Das Formular füllt sich mit den gespeicherten Werten, darüber steht „Bestehender Vertrag …“.
 3. Nur das ändern, was neu ist (z. B. Bonus oder Abschlag), und speichern. Unveränderte Felder bleiben, wie sie sind.
 
+**Abrechnung** und **Bonus** korrigierst du genauso: In **Ist-Wert eintragen** bzw. **Bonus erhalten** Jahr und Sparte wählen, dann füllt sich das Formular mit den gespeicherten Werten. Anders als beim Vertrag **ersetzt** Speichern hier den alten Eintrag komplett. Lass die vorausgefüllten Werte also stehen und ändere nur, was falsch ist. Eine Abrechnung aus Paperless änderst du in Paperless. **Gekündigt** setzt du einfach neu (auch zurück auf „nicht gekündigt“).
+
 Findet das Formular keinen Vertrag, legt es einen neuen an. **Zählernummer** und **MaLo-ID** übernimmt der neue Vertrag dann vom letzten Vertrag derselben Sparte, wenn du sie nicht selbst einträgst. Beide sind aus Datenschutzgründen nicht in den Sensor-Attributen und erscheinen deshalb nicht im vorausgefüllten Formular.
 
 Die Angaben aus der Einrichtung (Zähler, PV-Anlage mit Investition und EEG-Vergütung, Paperless, Benachrichtigungen) änderst du unter **Einstellungen → Geräte & Dienste → Energie-Auswertung → Konfigurieren**.
