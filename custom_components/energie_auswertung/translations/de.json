@@ -403,8 +403,8 @@
           "description": "Bonus"
         },
         "annahme_kwh": {
-          "name": "Angenommener Verbrauch",
-          "description": "Angenommener Verbrauch"
+          "name": "Angenommener Jahresverbrauch",
+          "description": "Voraussichtlicher Jahresverbrauch laut Vertrag in kWh/Jahr (nicht pro Monat)"
         },
         "kuendigungsfrist": {
           "name": "Kündigungsfrist",

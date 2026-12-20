@@ -43,7 +43,7 @@ Alle Felder tragen das Präfix **`Energie: `** (z. B. `Energie: Anbieter`):
 | Grundpreis €/Monat | Zahl | Monatlicher Grundpreis |
 | Abschlag €/Monat | Zahl | Monatlicher Abschlag |
 | Bonus € | Zahl | Zugesagter Bonus |
-| Verbrauch kWh | Ganzzahl | Angenommener (Vertrag) bzw. tatsächlicher Verbrauch (Rechnung) |
+| Verbrauch kWh | Ganzzahl | Angenommener Jahresverbrauch (Vertrag) bzw. tatsächlicher Verbrauch (Rechnung) |
 | Kündigungsfrist | Text | z. B. „4 Wochen“ |
 | Kündigen bis | Datum | Spätester Kündigungstermin |
 | Gekündigt | Ja/Nein | Kündigung ist raus |

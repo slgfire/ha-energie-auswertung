@@ -43,7 +43,7 @@ All fields carry the prefix **`Energie: `** (e.g. `Energie: Anbieter`). Field na
 | Grundpreis €/Monat | Number | Monthly standing charge |
 | Abschlag €/Monat | Number | Monthly instalment |
 | Bonus € | Number | Promised bonus |
-| Verbrauch kWh | Integer | Estimated (contract) or actual consumption (bill) |
+| Verbrauch kWh | Integer | Estimated annual consumption (contract) or actual consumption (bill) |
 | Kündigungsfrist | Text | Notice period, e.g. “4 Wochen” |
 | Kündigen bis | Date | Latest cancellation date |
 | Gekündigt | Yes/No | Contract has been cancelled |

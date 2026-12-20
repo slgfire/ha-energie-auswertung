@@ -403,8 +403,8 @@
           "description": "One-off bonus (e.g. new-customer bonus) in euros."
         },
         "annahme_kwh": {
-          "name": "Estimated consumption",
-          "description": "Annual consumption the contract assumes."
+          "name": "Estimated annual consumption",
+          "description": "Annual consumption the contract assumes, in kWh per year (not per month)."
         },
         "kuendigungsfrist": {
           "name": "Notice period",

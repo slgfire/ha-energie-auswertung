@@ -298,7 +298,7 @@ class EnergieZeitstrahlCard extends HTMLElement {
         ${zeile(t("Bonus"), bonus + (v.bonus_details ? `<br><small>${ESC(v.bonus_details)}</small>` : ""))}
         ${zeile(t("Laufzeit"), `${ESC(datum(v.vertragsbeginn))} – ${ESC(datum(v.vertragsende))}`)}
         ${zeile(t("Kündigung"), kuend + (v.kuendigungsfrist ? `<br><small>${ESC(v.kuendigungsfrist)}</small>` : ""))}
-        ${v.annahme_kwh || v.abschlag_eur_monat ? zeile(t("Annahme"), `${v.annahme_kwh ? zahl(v.annahme_kwh) + " kWh" : "–"}${v.abschlag_eur_monat ? " · " + t("Abschlag") + " " + euro(v.abschlag_eur_monat, 0) : ""}`) : ""}
+        ${v.annahme_kwh || v.abschlag_eur_monat ? zeile(t("Annahme"), `${v.annahme_kwh ? zahl(v.annahme_kwh) + " " + t("kWh/Jahr") : "–"}${v.abschlag_eur_monat ? " · " + t("Abschlag") + " " + euro(v.abschlag_eur_monat, 0) : ""}`) : ""}
         </table>`;
     }
     if (i) {
@@ -1313,6 +1313,7 @@ const EN_TEXTE = {
   "Anbieter & Dokumente über die Jahre": "Suppliers & documents over the years",
   "Anbieter & Preis über die Jahre": "Suppliers & price over the years",
   "Annahme": "Estimate",
+  "kWh/Jahr": "kWh/year",
   "Anteil Stromkosten": "share of electricity cost",
   "Antippen öffnet das Formular → **Ausführen** speichert die Angaben in der Integration": "Tap to open the form → **Perform action** saves the data in the integration",
   "Arbeitspreis": "Unit price",
