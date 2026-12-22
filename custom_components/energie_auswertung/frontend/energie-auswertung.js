@@ -41,7 +41,7 @@ const J_DATUM = (kurz = false) => (EN ? (kurz ? "%m/%d/%y" : "%m/%d/%Y") : kurz 
 const istZahl = (x) => x !== null && x !== undefined && x !== "" && isFinite(Number(x));
 const zahl = (x, d = 0) =>
   istZahl(x) ? Number(x).toLocaleString(LOC(), { minimumFractionDigits: d, maximumFractionDigits: d }) : "–";
-const euro = (x, d = 2) => (istZahl(x) ? zahl(x, d) + " €" : "–");
+const euro = (x, d = 2) => (istZahl(x) ? zahl(x, d) + "\u00a0€" : "–");
 const datum = (s) =>
   s ? (EN ? `${s.slice(5, 7)}/${s.slice(8, 10)}/${s.slice(0, 4)}` : `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(0, 4)}`) : "–";
 const jahrVon = (s) => (s ? parseInt(String(s).slice(0, 4), 10) : null);
@@ -285,9 +285,10 @@ class EnergieZeitstrahlCard extends HTMLElement {
     const a = e && e.attributes;
     if (!a || !istZahl(e.state) || a.vertrag_id !== v.id) return "";
     const s = Number(e.state);
-    const text = `<b class="${s < 0 ? "warn" : "gut"}">${t(s < 0 ? "Nachzahlung" : "Guthaben")} ${euro(Math.abs(s), 0)}</b>`;
+    const saldo = (x) => `${t(x < 0 ? "Nachzahlung" : "Guthaben")} ${euro(Math.abs(x), 0)}`;
+    const text = `<b class="${s < 0 ? "warn" : "gut"}">${saldo(s)}</b>`;
     const extra = [
-      a.bonus_eur > 0 ? t("zzgl. Bonus {b}", { b: euro(a.bonus_eur, 0) }) : "",
+      a.bonus_eur > 0 ? t("mit Bonus: {b}", { b: saldo(a.mit_bonus_eur) }) : "",
       t("passender Abschlag {b}", { b: euro(a.abschlag_passend_eur, 0) }),
     ].filter(Boolean).join(" · ");
     return zeile(t("Voraussichtlich"), `${text}<br><small>${extra}</small>`);
@@ -1332,7 +1333,7 @@ const EN_TEXTE = {
   "Voraussichtlich": "Expected",
   "Nachzahlung": "back payment",
   "Guthaben": "credit",
-  "zzgl. Bonus {b}": "plus bonus {b}",
+  "mit Bonus: {b}": "with bonus: {b}",
   "passender Abschlag {b}": "suitable instalment {b}",
   "Anteil Stromkosten": "share of electricity cost",
   "Antippen öffnet das Formular → **Ausführen** speichert die Angaben in der Integration": "Tap to open the form → **Perform action** saves the data in the integration",
