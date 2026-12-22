@@ -235,6 +235,9 @@
       "strom_effektivpreis_jahr": {
         "name": "Strom Effektivpreis Jahr"
       },
+      "strom_abschlag_saldo": {
+        "name": "Strom Nachzahlung/Guthaben"
+      },
       "waermepumpe_vertrag_aktuell": {
         "name": "Wärmepumpe Vertrag aktuell"
       },
@@ -250,6 +253,9 @@
       "waermepumpe_effektivpreis_jahr": {
         "name": "Wärmepumpe Effektivpreis Jahr"
       },
+      "waermepumpe_abschlag_saldo": {
+        "name": "Wärmepumpe Nachzahlung/Guthaben"
+      },
       "gas_vertrag_aktuell": {
         "name": "Gas Vertrag aktuell"
       },
@@ -264,6 +270,9 @@
       },
       "gas_effektivpreis_jahr": {
         "name": "Gas Effektivpreis Jahr"
+      },
+      "gas_abschlag_saldo": {
+        "name": "Gas Nachzahlung/Guthaben"
       },
       "kuendigung_naechste": {
         "name": "Nächste Kündigung"
@@ -291,6 +300,11 @@
       },
       "paperless_sync": {
         "name": "Paperless-Sync"
+      }
+    },
+    "calendar": {
+      "fristen": {
+        "name": "Fristen"
       }
     }
   },

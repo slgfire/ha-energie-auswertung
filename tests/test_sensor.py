@@ -396,3 +396,32 @@ async def test_leeres_vorjahr_wird_nicht_zwischengespeichert(umgebung):
     await entry.runtime_data.coordinator.async_refresh()
     await hass.async_block_till_done()
     assert _st(hass, entry, "jahreswerte").attributes["monate"]["netzbezug"]["2025"] == [50.0] * 12
+
+
+async def test_abschlag_saldo_erscheint_erst_mit_abschlag(umgebung):
+    hass = umgebung
+    await _importiere(hass, _monate(100.0), entity=NETZ)
+    entry = await _einrichten(
+        hass, {CONF_SPARTEN: ["strom"], CONF_NETZBEZUG: NETZ}, EnergieDaten([JAHRESVERTRAG])
+    )
+    assert _eid(hass, entry, "strom_abschlag_saldo") is None
+
+    mit = _v("a", "2026-01-01", "2026-12-31", bonus=120, abschlag_eur_monat=50)
+    await entry.runtime_data.store.async_save(EnergieDaten([mit]))
+    await entry.runtime_data.coordinator.async_neu_laden()
+    await hass.async_block_till_done()
+    st = _st(hass, entry, "strom_abschlag_saldo")
+    a = st.attributes
+    assert a["abschlaege_eur"] == 600.0
+    assert float(st.state) == round(600.0 - a["kosten_eur"], 2)
+    assert a["mit_bonus_eur"] == round(float(st.state) + 120, 2)
+    assert (a["von"], a["bis"], a["vertrag_id"]) == ("2026-01-01", "2026-12-31", "a")
+    # Passt zur Jahresprognose, die den Bonus schon abzieht (kWh dort auf ganze gerundet)
+    prognose = float(_st(hass, entry, "strom_kosten_jahr_prognose").state)
+    assert a["kosten_eur"] == pytest.approx(prognose + 120, abs=0.16)
+
+    # Abschlag wieder weg: Sensor bleibt, ist aber nicht verfügbar
+    await entry.runtime_data.store.async_save(EnergieDaten([JAHRESVERTRAG]))
+    await entry.runtime_data.coordinator.async_neu_laden()
+    await hass.async_block_till_done()
+    assert _st(hass, entry, "strom_abschlag_saldo").state == "unavailable"

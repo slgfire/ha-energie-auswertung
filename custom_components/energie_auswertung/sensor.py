@@ -13,7 +13,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import PERCENTAGE, EntityCategory
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -113,6 +113,36 @@ def _sparte(s: str) -> list[EnergieSensorBeschreibung]:
             attribute=lambda d, _c: {"prognose_ct": erg(d).kosten_prognose.effektiv_ct},
         ),
     ]
+
+
+def _abschlag(s: str) -> EnergieSensorBeschreibung:
+    """Nachzahlung (negativ) oder Guthaben (positiv) zum Ende des Vertragsjahres."""
+
+    def attribute(d: EnergieErgebnis, _c) -> dict[str, Any]:
+        e = d.sparten[s]
+        a = e.abschlag
+        bonus = e.vertrag.bonus_eur or 0
+        return {
+            "vertrag_id": e.vertrag.id,
+            "von": a.von.isoformat(),
+            "bis": a.bis.isoformat(),
+            "abschlaege_eur": a.abschlaege_eur,
+            "kosten_eur": a.kosten_eur,
+            "bonus_eur": bonus,
+            "mit_bonus_eur": round(a.saldo_eur + bonus, 2),
+            "abschlag_eur": e.vertrag.abschlag_eur_monat,
+            "abschlag_passend_eur": a.abschlag_passend_eur,
+        }
+
+    return EnergieSensorBeschreibung(
+        key=f"{s}_abschlag_saldo",
+        native_unit_of_measurement=EUR,
+        device_class=SensorDeviceClass.MONETARY,
+        suggested_display_precision=0,
+        wert=lambda d, _c: d.sparten[s].abschlag.saldo_eur,
+        attribute=attribute,
+        verfuegbar=lambda d: d.sparten[s].abschlag is not None,
+    )
 
 
 def _jahre(d: EnergieErgebnis) -> dict[str, Any]:
@@ -227,6 +257,21 @@ async def async_setup_entry(
     if k.get(CONF_PAPERLESS_URL):
         beschreibungen.append(PAPERLESS_SYNC)
     async_add_entities(EnergieSensor(coordinator, b) for b in beschreibungen)
+
+    # Nachzahlung/Guthaben erst anlegen, wenn es etwas anzuzeigen gibt
+    offen = set(vertragssparten(k))
+
+    @callback
+    def _abschlag_sensoren() -> None:
+        if coordinator.data is None:
+            return
+        neu = {s for s in offen if coordinator.data.sparten[s].abschlag}
+        offen.difference_update(neu)
+        if neu:
+            async_add_entities(EnergieSensor(coordinator, _abschlag(s)) for s in sorted(neu))
+
+    _abschlag_sensoren()
+    entry.async_on_unload(coordinator.async_add_listener(_abschlag_sensoren))
 
 
 class EnergieSensor(CoordinatorEntity[EnergieCoordinator], SensorEntity):

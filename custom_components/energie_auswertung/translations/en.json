@@ -235,6 +235,9 @@
       "strom_effektivpreis_jahr": {
         "name": "Electricity effective price year"
       },
+      "strom_abschlag_saldo": {
+        "name": "Electricity back payment/credit"
+      },
       "waermepumpe_vertrag_aktuell": {
         "name": "Heat pump current contract"
       },
@@ -250,6 +253,9 @@
       "waermepumpe_effektivpreis_jahr": {
         "name": "Heat pump effective price year"
       },
+      "waermepumpe_abschlag_saldo": {
+        "name": "Heat pump back payment/credit"
+      },
       "gas_vertrag_aktuell": {
         "name": "Gas current contract"
       },
@@ -264,6 +270,9 @@
       },
       "gas_effektivpreis_jahr": {
         "name": "Gas effective price year"
+      },
+      "gas_abschlag_saldo": {
+        "name": "Gas back payment/credit"
       },
       "kuendigung_naechste": {
         "name": "Next cancellation"
@@ -291,6 +300,11 @@
       },
       "paperless_sync": {
         "name": "Paperless sync"
+      }
+    },
+    "calendar": {
+      "fristen": {
+        "name": "Deadlines"
       }
     }
   },

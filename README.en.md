@@ -23,7 +23,8 @@ Home Assistant integration for energy costs and consumption: contracts and tarif
 - Cost of the year so far, forecast and effective price per energy type from the long-term statistics of your meters
 - Several contracts per year and energy type (price change, change of supplier), cost calculated per month and pro rata per day
 - Sensors for the HA energy dashboard (current price per energy type)
-- Notice deadlines, open bonuses, yearly values for past years as well
+- Forecast per energy type: back payment or credit, suitable instalment
+- Notice deadlines (also as a calendar), open bonuses, yearly values for past years as well
 - Phone notifications: notice deadline approaching, bonus missing, compare contracts, check instalment
 - Meter check: reports spurious jumps (meter briefly drops to 0) and meters that stop reporting under “Repairs”
 - PV: self-consumption rate, self-sufficiency, payback

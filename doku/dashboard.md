@@ -39,6 +39,23 @@ Ein bestehender Vertrag wird über dasselbe Formular geändert, im Dashboard hei
 
 Findet das Formular keinen Vertrag, legt es einen neuen an. **Zählernummer** und **MaLo-ID** übernimmt der neue Vertrag dann vom letzten Vertrag derselben Sparte, wenn du sie nicht selbst einträgst. Beide sind aus Datenschutzgründen nicht in den Sensor-Attributen und erscheinen deshalb nicht im vorausgefüllten Formular.
 
+## Nachzahlung oder Guthaben
+
+Ist im Vertrag ein **Abschlag** eingetragen, zeigen die Vertragsdetails (Zeile des laufenden Vertrags antippen) unter **Voraussichtlich**, ob am Ende des Vertragsjahres eine Nachzahlung oder ein Guthaben herauskommt und welcher Abschlag passen würde.
+
+- Gerechnet wird: Abschläge des Vertragsjahres minus voraussichtliche Kosten zu den Preisen dieses Vertrags. Ein Vertrag mit längerer Laufzeit wird in Vertragsjahre zu 12 Monaten geteilt.
+- Der **Bonus** ist nicht eingerechnet und steht daneben, weil ihn nicht jeder Anbieter mit der Schlussrechnung verrechnet.
+- Pro Vertrag gibt es einen Abschlag. Hat er sich im Vertragsjahr geändert, ist das Ergebnis ungenau.
+- Im Januar rechnet die Vorhersage mit dem Verbrauch des Vorjahres (ohne vollständiges Vorjahr mit dem angenommenen Jahresverbrauch), danach mit der Hochrechnung des laufenden Jahres. Fehlen Verbrauchsdaten aus dem Vertragsjahr, erscheint keine Vorhersage.
+
+Dieselben Werte liefert der Sensor **„Nachzahlung/Guthaben“** je Sparte: positiv = Guthaben, negativ = Nachzahlung, Bonus und passender Abschlag als Attribute. Er entsteht erst, wenn ein Abschlag eingetragen ist.
+
+## Kalender
+
+Die Entität **„Fristen“** ist ein Home-Assistant-Kalender mit den Kündigungsfristen (nicht gekündigter Verträge) und Vertragsenden. Sie steht in der Seitenleiste unter **Kalender** und lässt sich in Automationen als Kalender-Auslöser nutzen. Bearbeiten geht nur über die Verträge.
+
+## Einstellungen
+
 Die Angaben aus der Einrichtung (Zähler, PV-Anlage mit Investition und EEG-Vergütung, Paperless, Benachrichtigungen) änderst du unter **Einstellungen → Geräte & Dienste → Energie-Auswertung → Konfigurieren**.
 
 Verträge und Ist-Werte liegen im internen Speicher der Integration (`.storage`), nicht in einer Datei im Config-Ordner.

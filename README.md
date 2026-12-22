@@ -26,7 +26,8 @@ Home-Assistant-Integration für Energiekosten und Verbrauch: Verträge und Tarif
 - Kosten Jahr bisher, Prognose und Effektivpreis je Sparte aus der Langzeitstatistik deiner Zähler
 - Mehrere Verträge pro Jahr und Sparte (Preisanpassung, Anbieterwechsel), Kosten monatlich und tagesanteilig
 - Sensoren für das HA-Energie-Dashboard (Preis aktuell je Sparte)
-- Kündigungsfristen, offene Boni, Jahreswerte auch für vergangene Jahre
+- Vorhersage je Sparte: Nachzahlung oder Guthaben, passender Abschlag
+- Kündigungsfristen (auch als Kalender), offene Boni, Jahreswerte auch für vergangene Jahre
 - Benachrichtigungen aufs Handy: Kündigungsfrist naht, Bonus fehlt, Verträge vergleichen, Abschlag prüfen
 - Zählerprüfung: meldet unter „Reparaturen“ Scheinsprünge (Zähler fällt kurz auf 0) und Zähler, die keine Werte mehr liefern
 - PV: Eigenverbrauchsquote, Autarkiegrad, Amortisation

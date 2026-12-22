@@ -39,6 +39,23 @@ An existing contract is changed with the same form; in the dashboard the button 
 
 If the form finds no contract, it creates a new one. The new contract then takes the **meter number** and **MaLo ID** from the last contract of the same energy type, unless you enter them yourself. For privacy reasons both are not in the sensor attributes, so they do not appear in the pre-filled form.
 
+## Back payment or credit
+
+If a contract has an **instalment**, the contract details (tap the row of the current contract) show under **Expected** whether the contract year will end with a back payment or a credit, and which instalment would fit.
+
+- Calculation: instalments of the contract year minus the expected cost at this contract's prices. A longer contract is split into contract years of 12 months.
+- The **bonus** is not included and is shown next to it, because not every supplier settles it with the final bill.
+- There is one instalment per contract. If it changed during the contract year, the result is inaccurate.
+- In January the forecast uses last year's consumption (or the estimated annual consumption if last year is incomplete), after that the projection of the current year. If consumption data from the contract year is missing, no forecast is shown.
+
+The sensor **“back payment/credit”** per energy type has the same values: positive = credit, negative = back payment, with bonus and suitable instalment as attributes. It is created once an instalment has been entered.
+
+## Calendar
+
+The entity **“Deadlines”** is a Home Assistant calendar with the notice deadlines (of contracts not yet cancelled) and contract end dates. You find it in the sidebar under **Calendar** and can use it as a calendar trigger in automations. It can only be changed through the contracts.
+
+## Settings
+
 The settings from the setup (meters, PV system with investment and EEG tariff, Paperless, notifications) are changed under **Settings → Devices & services → Energie-Auswertung → Configure**.
 
 Contracts and actual values are kept in the integration's internal storage (`.storage`), not in a file in the config folder.

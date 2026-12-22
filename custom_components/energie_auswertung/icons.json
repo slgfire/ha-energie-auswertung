@@ -54,6 +54,20 @@
       },
       "paperless_sync": {
         "default": "mdi:file-sync-outline"
+      },
+      "strom_abschlag_saldo": {
+        "default": "mdi:scale-balance"
+      },
+      "waermepumpe_abschlag_saldo": {
+        "default": "mdi:scale-balance"
+      },
+      "gas_abschlag_saldo": {
+        "default": "mdi:scale-balance"
+      }
+    },
+    "calendar": {
+      "fristen": {
+        "default": "mdi:calendar-clock"
       }
     }
   },

@@ -14,6 +14,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from . import pv as pv_rechnung
+from .abschlag import AbschlagVorhersage, verbrauch_basis, vorhersage
 from .const import (
     CONF_BRENNWERT,
     CONF_EINSPEISUNG,
@@ -109,6 +110,8 @@ class SparteErgebnis:
     kosten_bisher: Kosten
     kosten_prognose: Kosten
     kwh_prognose: float
+    # None: kein Abschlag eingetragen oder Verbrauchsdaten fehlen
+    abschlag: AbschlagVorhersage | None = None
 
 
 @dataclass
@@ -267,14 +270,27 @@ class EnergieCoordinator(DataUpdateCoordinator[EnergieErgebnis]):
             name = SPARTE_ZAEHLER[sparte]
             akt = await monate(name, jahr)
             vorjahr = await monate(name, jahr - 1)
+            anteile = profil(vorjahr)
             kosten_prog, kwh_prog = prognose(
-                akt, daten.vertraege, sparte, jahr, jetzt, profil(vorjahr)
+                akt, daten.vertraege, sparte, jahr, jetzt, anteile
             )
+            vertrag = vertrag_am(daten.vertraege, sparte, heute)
             ergebnis.sparten[sparte] = SparteErgebnis(
-                vertrag=vertrag_am(daten.vertraege, sparte, heute),
+                vertrag=vertrag,
                 kosten_bisher=kosten_zeitraum(akt, daten.vertraege, sparte, jahr, heute),
                 kosten_prognose=kosten_prog,
                 kwh_prognose=kwh_prog,
+                abschlag=vorhersage(
+                    vertrag,
+                    heute,
+                    (heute.day - 1 + jetzt.hour / 24)
+                    / calendar.monthrange(jahr, heute.month)[1],
+                    {jahr - 1: vorjahr, jahr: akt},
+                    anteile,
+                    verbrauch_basis(
+                        heute, kwh_prog, vorjahr, vertrag.annahme_kwh if vertrag else None
+                    ),
+                ),
             )
 
         # Jahreswerte (laufendes Jahr nur bis heute)

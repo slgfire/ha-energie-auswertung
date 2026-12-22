@@ -37,7 +37,7 @@ from .zaehlerpruefung import async_zaehler_pruefen, zaehler_issues_loeschen
 _LOGGER = logging.getLogger(__name__)
 PRUEF_INTERVALL = timedelta(hours=1)
 
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.CALENDAR, Platform.SENSOR]
 
 JS_URL = "/energie_auswertung/energie-auswertung.js"
 JS_PFAD = Path(__file__).parent / "frontend" / "energie-auswertung.js"

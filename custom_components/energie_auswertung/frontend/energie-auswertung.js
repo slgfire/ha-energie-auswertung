@@ -279,6 +279,20 @@ class EnergieZeitstrahlCard extends HTMLElement {
     return this.shadowRoot;
   }
 
+  /** Vorhersage Guthaben/Nachzahlung, nur beim laufenden Vertrag mit Abschlag. */
+  _abschlagZeile(sp, v, zeile) {
+    const e = this._ent(`${sp.k}_abschlag_saldo`);
+    const a = e && e.attributes;
+    if (!a || !istZahl(e.state) || a.vertrag_id !== v.id) return "";
+    const s = Number(e.state);
+    const text = `<b class="${s < 0 ? "warn" : "gut"}">${t(s < 0 ? "Nachzahlung" : "Guthaben")} ${euro(Math.abs(s), 0)}</b>`;
+    const extra = [
+      a.bonus_eur > 0 ? t("zzgl. Bonus {b}", { b: euro(a.bonus_eur, 0) }) : "",
+      t("passender Abschlag {b}", { b: euro(a.abschlag_passend_eur, 0) }),
+    ].filter(Boolean).join(" · ");
+    return zeile(t("Voraussichtlich"), `${text}<br><small>${extra}</small>`);
+  }
+
   _info(sp, y, z, j0) {
     const zeile = (k, w) => `<tr><td>${k}</td><td>${w}</td></tr>`;
     const { v, i } = z;
@@ -299,6 +313,7 @@ class EnergieZeitstrahlCard extends HTMLElement {
         ${zeile(t("Laufzeit"), `${ESC(datum(v.vertragsbeginn))} – ${ESC(datum(v.vertragsende))}`)}
         ${zeile(t("Kündigung"), kuend + (v.kuendigungsfrist ? `<br><small>${ESC(v.kuendigungsfrist)}</small>` : ""))}
         ${v.annahme_kwh || v.abschlag_eur_monat ? zeile(t("Annahme"), `${v.annahme_kwh ? zahl(v.annahme_kwh) + " " + t("kWh/Jahr") : "–"}${v.abschlag_eur_monat ? " · " + t("Abschlag") + " " + euro(v.abschlag_eur_monat, 0) : ""}`) : ""}
+        ${this._abschlagZeile(sp, v, zeile)}
         </table>`;
     }
     if (i) {
@@ -1314,6 +1329,11 @@ const EN_TEXTE = {
   "Anbieter & Preis über die Jahre": "Suppliers & price over the years",
   "Annahme": "Estimate",
   "kWh/Jahr": "kWh/year",
+  "Voraussichtlich": "Expected",
+  "Nachzahlung": "back payment",
+  "Guthaben": "credit",
+  "zzgl. Bonus {b}": "plus bonus {b}",
+  "passender Abschlag {b}": "suitable instalment {b}",
   "Anteil Stromkosten": "share of electricity cost",
   "Antippen öffnet das Formular → **Ausführen** speichert die Angaben in der Integration": "Tap to open the form → **Perform action** saves the data in the integration",
   "Arbeitspreis": "Unit price",
