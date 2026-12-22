@@ -27,6 +27,7 @@ async def test_js_wird_registriert(setup_umgebung, hass_client):
     text = await antwort.text()
     assert "energie-zeitstrahl-card" in text
     assert "ll-strategy-dashboard-energie-auswertung" in text
+    assert 'definiere("energie-vergleich-card"' in text
     # Wärmepumpe am Zwischenzähler bekommt eine Kachel
     assert "reg.waermepumpe_anteil_stromkosten" in text
     # Fehler nur im Dialog, nicht zusätzlich als Toast (notifyOnError=false)

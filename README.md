@@ -27,6 +27,7 @@ Home-Assistant-Integration für Energiekosten und Verbrauch: Verträge und Tarif
 - Mehrere Verträge pro Jahr und Sparte (Preisanpassung, Anbieterwechsel), Kosten monatlich und tagesanteilig
 - Sensoren für das HA-Energie-Dashboard (Preis aktuell je Sparte)
 - Vorhersage je Sparte: Nachzahlung oder Guthaben, passender Abschlag
+- Angebote mit dem eigenen Verbrauch gegen den laufenden Vertrag rechnen
 - Kündigungsfristen (auch als Kalender), offene Boni, Jahreswerte auch für vergangene Jahre
 - Benachrichtigungen aufs Handy: Kündigungsfrist naht, Bonus fehlt, Verträge vergleichen, Abschlag prüfen
 - Zählerprüfung: meldet unter „Reparaturen“ Scheinsprünge (Zähler fällt kurz auf 0) und Zähler, die keine Werte mehr liefern

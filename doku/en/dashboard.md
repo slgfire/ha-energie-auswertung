@@ -44,11 +44,23 @@ If the form finds no contract, it creates a new one. The new contract then takes
 If a contract has an **instalment**, the contract details (tap the row of the current contract) show under **Expected** whether the contract year will end with a back payment or a credit, and which instalment would fit.
 
 - Calculation: instalments of the contract year minus the expected cost at this contract's prices. A longer contract is split into contract years of 12 months.
-- The **bonus** is not included and is shown next to it, because not every supplier settles it with the final bill.
+- The **bonus** is not included. The result including the bonus is shown next to it, because not every supplier settles it with the final bill.
 - There is one instalment per contract. If it changed during the contract year, the result is inaccurate.
 - In January the forecast uses last year's consumption (or the estimated annual consumption if last year is incomplete), after that the projection of the current year. If consumption data from the contract year is missing, no forecast is shown.
 
 The sensor **“back payment/credit”** per energy type has the same values: positive = credit, negative = back payment, with bonus and suitable instalment as attributes. It is created once an instalment has been entered.
+
+## Compare an offer
+
+On the **Compare** tab you enter the unit price, standing charge and bonus of an offer and immediately see what it would cost per year, next to your current contract and any follow-up contracts you have already signed, each without and with bonus.
+
+- The calculation uses your **own annual consumption** (projection of the current year; in January last year's bill or the estimated annual consumption). You can enter a different value in the **Consumption** field.
+- Full 12 months are always compared. A bonus usually applies to the first year only; for the time after that, look at the “without bonus” column.
+- The offer is **not saved**. Once you have signed the contract, enter it via **Enter / edit contract**.
+
+Under **Your links** you can set bookmarks, for example to the comparison sites you use. Home Assistant stores them for your user, so they are available on all your devices, but not for other users.
+
+If you took over the dashboard with “Take control”, the tab is missing. In that case add the card `custom:energie-vergleich-card` by hand.
 
 ## Calendar
 

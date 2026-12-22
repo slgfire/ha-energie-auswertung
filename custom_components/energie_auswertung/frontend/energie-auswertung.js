@@ -10,7 +10,8 @@
  *   2. custom:energie-eingabe-card      Knopf + Formular für eine Aktion der Integration
  *        aktion: vertrag_eintragen    # Pflicht
  *        titel: …, icon: mdi:…        # optional
- *   3. Dashboard-Strategie              strategy: {type: custom:energie-auswertung}
+ *   3. custom:energie-vergleich-card    Angebot mit den eigenen Verträgen vergleichen
+ *   4. Dashboard-Strategie              strategy: {type: custom:energie-auswertung}
  *
  * Entitäten werden über die Entity-Registry (Plattform + translation_key) gefunden,
  * nie über feste Entity-IDs. Kein Build-Schritt, keine externen Importe.
@@ -837,7 +838,275 @@ const CSS_EINGABE = `
 `;
 
 /* ======================================================================
- * 3. Dashboard-Strategie
+ * 3. Vergleichs-Karte: Angebot gegen eigene Verträge, nur Rechnung, ohne Speichern
+ * ==================================================================== */
+
+/** Eingabe in eine Zahl wandeln; Komma und Punkt je nach Sprache, sonst null. */
+function eingabeZahl(text, ganz = false) {
+  let s = String(text ?? "").replace(/[\s €]/g, "");
+  if (EN) s = s.replace(/,(?=\d{3}(\D|$))/g, "").replace(",", ".");
+  else if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  // „2.556“ ist beim Verbrauch ein Tausenderpunkt, beim Preis ein Dezimalpunkt
+  else if (ganz && /^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+  return /^\d+(\.\d+)?$|^\.\d+$/.test(s) ? Number(s) : null;
+}
+
+/** Kosten für zwölf Monate vor Bonus. */
+const jahreskosten = (kwh, ct, grund) => (kwh * ct) / 100 + 12 * (grund || 0);
+
+const VERGLEICH_FELDER = [
+  ["kwh", "Verbrauch", "kWh/Jahr"],
+  ["ct", "Arbeitspreis", "ct/kWh"],
+  ["grund", "Grundpreis", "€/Monat"],
+  ["bonus", "Bonus", "€"],
+];
+
+/** Schlüssel für die Lesezeichen in den Benutzerdaten von Home Assistant (je HA-Benutzer). */
+const LINKS_KEY = `${DOMAIN}_links`;
+
+/** Adresse eines Lesezeichens prüfen: nur http(s), „https://“ darf fehlen; sonst null. */
+function linkAdresse(text) {
+  const s = String(text ?? "").trim();
+  if (!s) return null;
+  try {
+    const u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(s) ? s : `https://${s}`);
+    return /^https?:$/.test(u.protocol) && u.hostname.includes(".") ? u.href : null;
+  } catch (_e) {
+    return null;
+  }
+}
+
+class EnergieVergleichCard extends HTMLElement {
+  setConfig(config) {
+    this._config = config || {};
+    this._werte = {};
+  }
+
+  static getStubConfig() {
+    return {};
+  }
+
+  getCardSize() {
+    return 6;
+  }
+
+  getGridOptions() {
+    return { columns: "full", min_columns: 6 };
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    sprache(hass);
+    if (!this._links) this._linksLaden();
+    const haupt = hauptsensor(hass, this._config.entity);
+    const reg = haupt ? registry(hass, haupt.device_id) : {};
+    const st = haupt && hass.states[haupt.entity_id];
+    const sig = [st, ...SPARTEN.map((s) => hass.states[reg[`${s.k}_kosten_jahr_prognose`]]), hass.states[reg.jahreswerte]];
+    if (this._sig && sig.every((x, n) => x === this._sig[n])) return;
+    this._sig = sig;
+    this._reg = reg;
+    this._attr = (st && st.attributes) || {};
+    const sparten = SPARTEN.filter((s) => reg[`${s.k}_kosten_jahr_prognose`]);
+    const liste = sparten.map((s) => s.k).join();
+    // Eingabefelder nur neu aufbauen, wenn sich die Sparten ändern – sonst ginge die Eingabe verloren
+    if (this._liste !== liste) {
+      this._liste = liste;
+      this._sparten = sparten;
+      if (!sparten.some((s) => s.k === this._k)) this._k = sparten.length ? sparten[0].k : null;
+      this._aufbauen();
+    } else this._rechnen();
+  }
+
+  /** Jahresverbrauch: Hochrechnung, im Januar (zu wenig Daten) Vorjahr oder Annahme. */
+  _verbrauch(k) {
+    const p = this._hass.states[this._reg[`${k}_kosten_jahr_prognose`]];
+    const a = (p && p.attributes) || {};
+    const heute = new Date();
+    if (heute.getMonth() === 0) {
+      const i = (this._attr.ist_werte || []).find((x) => x.sparte === k && x.jahr === heute.getFullYear() - 1);
+      const w = (i && i.verbrauch_kwh) || a.annahme_vertrag_kwh;
+      if (w > 0) return Math.round(w);
+    }
+    return a.verbrauch_prognose_kwh > 0 ? Math.round(a.verbrauch_prognose_kwh) : null;
+  }
+
+  /** Laufender Vertrag und bereits abgeschlossene Folgeverträge. */
+  _vertraege() {
+    const d = new Date();
+    const heute = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    return (this._attr.vertraege || [])
+      .filter((v) => v.sparte === this._k && istZahl(v.arbeitspreis_ct) && (!v.vertragsende || v.vertragsende >= heute))
+      .sort((a, b) => (a.vertragsbeginn < b.vertragsbeginn ? -1 : 1))
+      .map((v) => ({ v, kommt: v.vertragsbeginn > heute }));
+  }
+
+  _aufbauen() {
+    if (!this.shadowRoot) {
+      this.attachShadow({ mode: "open" });
+      this.shadowRoot.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" && ev.target.dataset.l) this._linkNeu();
+      });
+      this.shadowRoot.addEventListener("click", (ev) => {
+        const l = ev.target.closest("[data-link]");
+        if (l) {
+          const a = l.dataset.link;
+          if (a === "neu") this._linkNeu();
+          else if (a === "bearbeiten") {
+            this._bearbeiten = !this._bearbeiten;
+            this._linksZeigen();
+          } else this._linksSpeichern(this._links.filter((_x, n) => n !== Number(a)));
+          return;
+        }
+        const b = ev.target.closest("[data-k]");
+        if (!b || b.dataset.k === this._k) return;
+        this._k = b.dataset.k;
+        this._aufbauen();
+      });
+      this.shadowRoot.addEventListener("input", (ev) => {
+        if (!ev.target.name) return;
+        (this._werte[this._k] = this._werte[this._k] || {})[ev.target.name] = ev.target.value;
+        this._rechnen();
+      });
+    }
+    if (!this._k) {
+      this.shadowRoot.innerHTML = `<style>${CSS_VERGLEICH}</style><ha-card>${t("Noch keine Verträge eingetragen.")}</ha-card>`;
+      return;
+    }
+    const w = this._werte[this._k] || {};
+    const chips = this._sparten.length < 2 ? "" : `<div class="chips">${this._sparten.map((s) =>
+      `<button data-k="${s.k}" aria-pressed="${s.k === this._k}" style="--c:${s.c}"><ha-icon icon="${s.icon}"></ha-icon>${t(s.n)}</button>`).join("")}</div>`;
+    this.shadowRoot.innerHTML = `<style>${CSS_VERGLEICH}</style><ha-card>${chips}
+      <div class="felder">${VERGLEICH_FELDER.map(([n, l, e]) =>
+        `<label><span>${t(l)}</span><span class="feld"><input name="${n}" type="text" inputmode="decimal" autocomplete="off" value="${ESC(w[n])}"><i>${t(e)}</i></span></label>`).join("")}</div>
+      <div class="ergebnis"></div><div class="links"></div></ha-card>`;
+    this._linksZeigen();
+    this._rechnen();
+  }
+
+  async _linksLaden() {
+    this._links = [];
+    try {
+      const { value } = await this._hass.callWS({ type: "frontend/get_user_data", key: LINKS_KEY });
+      this._links = (Array.isArray(value) ? value : []).filter((l) => l && linkAdresse(l.url));
+    } catch (_e) {
+      /* ohne Benutzerdaten bleibt die Liste leer */
+    }
+    this._linksZeigen();
+  }
+
+  async _linksSpeichern(neu) {
+    try {
+      await this._hass.callWS({ type: "frontend/set_user_data", key: LINKS_KEY, value: neu });
+      this._links = neu;
+      this._linksZeigen();
+    } catch (err) {
+      this._linksZeigen((err && err.message) || String(err));
+    }
+  }
+
+  _linkNeu() {
+    const wert = (n) => this.shadowRoot.querySelector(`[data-l="${n}"]`).value.trim();
+    const url = linkAdresse(wert("url"));
+    if (!url) {
+      this.shadowRoot.querySelector(".fehler").textContent = t("Bitte eine gültige Adresse eintragen, z. B. https://…");
+      return;
+    }
+    this._linksSpeichern([...this._links, { name: wert("name") || new URL(url).hostname.replace(/^www\./, ""), url }]);
+  }
+
+  /** Lesezeichen des Benutzers, z. B. zu Vergleichsportalen. */
+  _linksZeigen(fehler = "") {
+    const box = this.shadowRoot && this.shadowRoot.querySelector(".links");
+    if (!box) return;
+    const b = this._bearbeiten;
+    box.innerHTML = `<div class="chips">${(this._links || []).map((l, n) => b
+      ? `<button data-link="${n}" title="${t("Link entfernen")}">${ESC(l.name)}<ha-icon icon="mdi:close"></ha-icon></button>`
+      : `<a href="${ESC(linkAdresse(l.url))}" target="_blank" rel="noopener noreferrer">${ESC(l.name)}<ha-icon icon="mdi:open-in-new"></ha-icon></a>`).join("")}
+      <button class="still" data-link="bearbeiten"><ha-icon icon="${b ? "mdi:check" : "mdi:bookmark-plus-outline"}"></ha-icon>${t(b ? "Fertig" : "Eigene Links")}</button></div>
+      ${b ? `<div class="felder">
+        <label><span>${t("Name")}</span><span class="feld"><input data-l="name" type="text" autocomplete="off"></span></label>
+        <label><span>${t("Adresse")}</span><span class="feld"><input data-l="url" type="url" autocomplete="off" placeholder="https://…"></span></label>
+        <div class="chips unten"><button data-link="neu"><ha-icon icon="mdi:plus"></ha-icon>${t("Hinzufügen")}</button></div></div>
+        <p class="fehler">${ESC(fehler)}</p>` : ""}`;
+  }
+
+  _rechnen() {
+    const box = this.shadowRoot && this.shadowRoot.querySelector(".ergebnis");
+    if (!box) return;
+    const w = this._werte[this._k] || {};
+    const eigen = this._verbrauch(this._k);
+    const feld = this.shadowRoot.querySelector('[name="kwh"]');
+    feld.placeholder = eigen ? zahl(eigen) : "";
+    const leer = (n) => !String(w[n] ?? "").trim();
+    const kwh = leer("kwh") ? eigen : eingabeZahl(w.kwh, true);
+    const ct = eingabeZahl(w.ct);
+    const grund = leer("grund") ? 0 : eingabeZahl(w.grund);
+    const bonus = leer("bonus") ? 0 : eingabeZahl(w.bonus);
+    for (const [n] of VERGLEICH_FELDER) {
+      const falsch = !leer(n) && eingabeZahl(w[n], n === "kwh") === null;
+      this.shadowRoot.querySelector(`[name="${n}"]`).setAttribute("aria-invalid", String(falsch));
+    }
+    if (!(kwh > 0)) {
+      box.innerHTML = `<p>${t("Bitte den Jahresverbrauch eintragen.")}</p>`;
+      return;
+    }
+    const angebot = ct > 0 && grund !== null && bonus !== null
+      ? { ohne: jahreskosten(kwh, ct, grund), mit: jahreskosten(kwh, ct, grund) - bonus } : null;
+    const diff = (a, b) => {
+      if (!angebot) return "";
+      const d = Math.round(a - b);
+      return d === 0 ? `<small>${t("gleich teuer")}</small>`
+        : `<small class="${d < 0 ? "gut" : "warn"}">${t(d < 0 ? "Angebot {b} günstiger" : "Angebot {b} teurer", { b: euro(Math.abs(d), 0) })}</small>`;
+    };
+    const zeilen = this._vertraege().map(({ v, kommt }) => {
+      const ohne = jahreskosten(kwh, v.arbeitspreis_ct, v.grundpreis_eur_monat);
+      const mit = ohne - (v.bonus_eur || 0);
+      return `<tr><th>${ESC(v.anbieter)}<small>${kommt ? t("ab {d}", { d: datum(v.vertragsbeginn) }) : t("läuft")} · ${zahl(v.arbeitspreis_ct, 2)} ct</small></th>
+        <td>${euro(ohne, 0)}${angebot ? diff(angebot.ohne, ohne) : ""}</td><td>${euro(mit, 0)}${angebot ? diff(angebot.mit, mit) : ""}</td></tr>`;
+    }).join("");
+    box.innerHTML = `<table><thead><tr><td></td><td>${t("ohne Bonus")}</td><td>${t("mit Bonus")}</td></tr></thead><tbody>${zeilen}
+      <tr class="angebot"><th>${t("Angebot")}${angebot ? "" : `<small>${t("Arbeitspreis eintragen")}</small>`}</th><td>${angebot ? euro(angebot.ohne, 0) : "–"}</td><td>${angebot ? euro(angebot.mit, 0) : "–"}</td></tr></tbody></table>
+      <p>${t("Kosten für 12 Monate mit {k} kWh. Preise brutto eingeben. Einen Bonus gibt es meist nur im ersten Jahr. Das Angebot wird nicht gespeichert.", { k: zahl(kwh) })}</p>`;
+  }
+}
+
+const CSS_VERGLEICH = `
+  ha-card { padding: 16px; color: var(--primary-text-color); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .chips button, .chips a { font: inherit; text-decoration: none; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; cursor: pointer;
+                  border-radius: 999px; border: 1px solid var(--divider-color); background: transparent; color: var(--primary-text-color); }
+  .chips ha-icon { --mdc-icon-size: 18px; color: var(--c, var(--secondary-text-color)); }
+  .links { margin-top: 16px; }
+  .links .chips { margin-bottom: 0; }
+  .links .felder { margin-top: 12px; }
+  .links .still { border-color: transparent; color: var(--secondary-text-color); }
+  .links .unten { align-items: end; }
+  .links .fehler { color: var(--error-color, #db4437); }
+  .chips button[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); font-weight: 600; }
+  .felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  label > span:first-child { display: block; font-size: 12px; color: var(--secondary-text-color); margin-bottom: 4px; }
+  .feld { display: flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid var(--divider-color); border-radius: 10px; }
+  .feld:focus-within { border-color: var(--primary-color); }
+  .feld:has([aria-invalid="true"]) { border-color: var(--error-color, #db4437); }
+  .feld i { font-style: normal; font-size: 12px; color: var(--secondary-text-color); white-space: nowrap; }
+  input { all: unset; flex: 1 1 auto; min-width: 0; width: 100%; height: 40px; font-size: 16px; }
+  input::placeholder { color: var(--secondary-text-color); }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 16px; }
+  thead td { font-size: 12px; color: var(--secondary-text-color); }
+  th { text-align: left; font-weight: 500; }
+  td { text-align: right; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 0 8px 8px; vertical-align: top; }
+  th { padding-left: 0; }
+  tbody tr { border-top: 1px solid var(--divider-color); }
+  tbody small { display: block; font-size: 12px; font-weight: 400; color: var(--secondary-text-color); }
+  .angebot > * { font-weight: 700; }
+  small.gut { color: #20BF6B; }
+  small.warn { color: #f7b731; }
+  p { margin: 12px 0 0; font-size: 12px; color: var(--secondary-text-color); }
+`;
+
+/* ======================================================================
+ * 4. Dashboard-Strategie
  * ==================================================================== */
 
 const ZAEHLER = [
@@ -1310,6 +1579,16 @@ class EnergieAuswertungStrategie extends HTMLElement {
             },
           ],
         },
+        ...(sparten.length ? [{
+          title: t("Vergleich"), path: "vergleich", icon: "mdi:scale-balance", type: "sections", max_columns: 2,
+          sections: [{
+            type: "grid", column_span: 2,
+            cards: [
+              { type: "heading", heading: t("Angebot vergleichen"), icon: "mdi:scale-balance" },
+              { type: "custom:energie-vergleich-card", entity: haupt.entity_id, grid_options: { columns: "full" } },
+            ],
+          }],
+        }] : []),
       ],
     };
   }
@@ -1330,6 +1609,28 @@ const EN_TEXTE = {
   "Anbieter & Preis über die Jahre": "Suppliers & price over the years",
   "Annahme": "Estimate",
   "kWh/Jahr": "kWh/year",
+  "€/Monat": "€/month",
+  "Adresse": "Address",
+  "Bitte eine gültige Adresse eintragen, z. B. https://…": "Please enter a valid address, e.g. https://…",
+  "Eigene Links": "Your links",
+  "Fertig": "Done",
+  "Hinzufügen": "Add",
+  "Link entfernen": "Remove link",
+  "Name": "Name",
+  "Angebot": "Offer",
+  "Angebot vergleichen": "Compare an offer",
+  "Angebot {b} günstiger": "offer {b} cheaper",
+  "Angebot {b} teurer": "offer {b} more expensive",
+  "Arbeitspreis eintragen": "enter the unit price",
+  "Bitte den Jahresverbrauch eintragen.": "Please enter the annual consumption.",
+  "Kosten für 12 Monate mit {k} kWh. Preise brutto eingeben. Einen Bonus gibt es meist nur im ersten Jahr. Das Angebot wird nicht gespeichert.":
+    "Cost for 12 months at {k} kWh. Enter prices including tax. A bonus usually applies to the first year only. The offer is not saved.",
+  "Vergleich": "Compare",
+  "ab {d}": "from {d}",
+  "gleich teuer": "same cost",
+  "läuft": "current",
+  "mit Bonus": "with bonus",
+  "ohne Bonus": "without bonus",
   "Voraussichtlich": "Expected",
   "Nachzahlung": "back payment",
   "Guthaben": "credit",
@@ -1468,6 +1769,7 @@ const definiere = (name, cls) => {
 };
 definiere("energie-zeitstrahl-card", EnergieZeitstrahlCard);
 definiere("energie-eingabe-card", EnergieEingabeCard);
+definiere("energie-vergleich-card", EnergieVergleichCard);
 definiere("ll-strategy-dashboard-energie-auswertung", EnergieAuswertungStrategie);
 
 window.customCards = window.customCards || [];
@@ -1475,6 +1777,7 @@ if (!window.customCards.some((c) => c.type === "energie-zeitstrahl-card")) {
   window.customCards.push(
     { type: "energie-zeitstrahl-card", name: "Energie-Zeitstrahl", description: "Anbieter, Preise und Dokumente pro Jahr (Energie-Auswertung)" },
     { type: "energie-eingabe-card", name: "Energie-Eingabe", description: "Formular für eine Aktion der Energie-Auswertung" },
+    { type: "energie-vergleich-card", name: "Energie-Vergleich", description: "Angebot mit den eigenen Verträgen vergleichen (Energie-Auswertung)" },
   );
 }
 window.customStrategies = window.customStrategies || [];

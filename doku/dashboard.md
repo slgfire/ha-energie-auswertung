@@ -44,11 +44,23 @@ Findet das Formular keinen Vertrag, legt es einen neuen an. **Zählernummer** un
 Ist im Vertrag ein **Abschlag** eingetragen, zeigen die Vertragsdetails (Zeile des laufenden Vertrags antippen) unter **Voraussichtlich**, ob am Ende des Vertragsjahres eine Nachzahlung oder ein Guthaben herauskommt und welcher Abschlag passen würde.
 
 - Gerechnet wird: Abschläge des Vertragsjahres minus voraussichtliche Kosten zu den Preisen dieses Vertrags. Ein Vertrag mit längerer Laufzeit wird in Vertragsjahre zu 12 Monaten geteilt.
-- Der **Bonus** ist nicht eingerechnet und steht daneben, weil ihn nicht jeder Anbieter mit der Schlussrechnung verrechnet.
+- Der **Bonus** ist nicht eingerechnet. Das Ergebnis mit Bonus steht daneben, weil ihn nicht jeder Anbieter mit der Schlussrechnung verrechnet.
 - Pro Vertrag gibt es einen Abschlag. Hat er sich im Vertragsjahr geändert, ist das Ergebnis ungenau.
 - Im Januar rechnet die Vorhersage mit dem Verbrauch des Vorjahres (ohne vollständiges Vorjahr mit dem angenommenen Jahresverbrauch), danach mit der Hochrechnung des laufenden Jahres. Fehlen Verbrauchsdaten aus dem Vertragsjahr, erscheint keine Vorhersage.
 
 Dieselben Werte liefert der Sensor **„Nachzahlung/Guthaben“** je Sparte: positiv = Guthaben, negativ = Nachzahlung, Bonus und passender Abschlag als Attribute. Er entsteht erst, wenn ein Abschlag eingetragen ist.
+
+## Angebot vergleichen
+
+Im Tab **Vergleich** trägst du Arbeitspreis, Grundpreis und Bonus eines Angebots ein und siehst sofort, was es im Jahr kosten würde, neben deinem laufenden Vertrag und bereits abgeschlossenen Folgeverträgen, jeweils ohne und mit Bonus.
+
+- Gerechnet wird mit deinem **eigenen Jahresverbrauch** (Hochrechnung des laufenden Jahres, im Januar die Abrechnung des Vorjahres oder der angenommene Jahresverbrauch). Im Feld **Verbrauch** kannst du einen anderen Wert eintragen.
+- Verglichen werden immer volle 12 Monate. Der Bonus fällt meist nur im ersten Jahr an, für die Zeit danach zählt die Spalte „ohne Bonus“.
+- Das Angebot wird **nicht gespeichert**. Hast du den Vertrag abgeschlossen, trägst du ihn über **Vertrag eintragen / ändern** ein.
+
+Unter **Eigene Links** kannst du dir Lesezeichen setzen, zum Beispiel zu den Vergleichsportalen, die du nutzt. Home Assistant speichert sie für deinen Benutzer, sie sind also auf allen deinen Geräten da, aber nicht bei anderen Benutzern.
+
+Hast du das Dashboard mit „Take control“ übernommen, fehlt der Tab. Dann die Karte `custom:energie-vergleich-card` von Hand hinzufügen.
 
 ## Kalender
 
