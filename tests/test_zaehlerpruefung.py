@@ -4,6 +4,8 @@ from datetime import timedelta
 
 from homeassistant.components.recorder.models import StatisticMeanType
 from homeassistant.components.recorder.statistics import async_import_statistics
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -104,3 +106,41 @@ async def test_zaehler_steht_still(setup_umgebung, freezer):
     hass.states.async_set(NETZ, "1000")
     await async_zaehler_pruefen(hass, entry)
     assert ir.async_get(hass).async_get_issue(DOMAIN, STILL) is None
+
+
+async def test_unveraenderter_wert_bei_lebendem_geraet(setup_umgebung, freezer):
+    """Einspeisung im Winter: Der Wert steht, andere Sensoren des Geräts melden weiter."""
+    hass = setup_umgebung
+    entry = _entry(hass)
+    geraet = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("test", "wechselrichter")}
+    )
+    reg = er.async_get(hass)
+    for name in ("netz", "leistung"):
+        reg.async_get_or_create(
+            "sensor", "test", name, suggested_object_id=name, device_id=geraet.id
+        )
+    hass.states.async_set(NETZ, "1000")
+    hass.states.async_set("sensor.leistung", "50")
+    freezer.tick(timedelta(hours=73))
+
+    # Das ganze Gerät schweigt: Hinweis
+    await async_zaehler_pruefen(hass, entry)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, STILL) is not None
+
+    # Ein nicht verfügbarer Nachbar ist kein Lebenszeichen
+    hass.states.async_set("sensor.leistung", "unavailable")
+    await async_zaehler_pruefen(hass, entry)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, STILL) is not None
+
+    # Das Gerät meldet wieder, der Zähler bleibt gleich: kein Hinweis
+    hass.states.async_set("sensor.leistung", "60")
+    await async_zaehler_pruefen(hass, entry)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, STILL) is None
+
+    # Der Zähler selbst ist nicht verfügbar: Hinweis trotz lebendem Gerät
+    hass.states.async_set(NETZ, "unavailable")
+    freezer.tick(timedelta(hours=73))
+    hass.states.async_set("sensor.leistung", "70")
+    await async_zaehler_pruefen(hass, entry)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, STILL) is not None

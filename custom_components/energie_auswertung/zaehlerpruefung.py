@@ -12,6 +12,7 @@ from homeassistant.components.recorder.statistics import (
 )
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
@@ -62,6 +63,24 @@ async def scheinspruenge(
     return funde, einheit
 
 
+def _geraet_meldet(hass: HomeAssistant, entity_id: str, jetzt: datetime) -> bool:
+    """Hat eine andere Entität desselben Geräts vor Kurzem einen Wert gemeldet?"""
+    reg = er.async_get(hass)
+    eintrag = reg.async_get(entity_id)
+    if eintrag is None or eintrag.device_id is None:
+        return False
+    for nachbar in er.async_entries_for_device(reg, eintrag.device_id):
+        st = hass.states.get(nachbar.entity_id)
+        if (
+            nachbar.entity_id != entity_id
+            and st is not None
+            and st.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+            and jetzt - st.last_reported <= STILL_NACH
+        ):
+            return True
+    return False
+
+
 def still_seit(hass: HomeAssistant, entity_id: str, jetzt: datetime) -> datetime | None:
     """Zeitpunkt, seit dem der Zähler keine Werte liefert (None = in Ordnung)."""
     st = hass.states.get(entity_id)
@@ -70,7 +89,11 @@ def still_seit(hass: HomeAssistant, entity_id: str, jetzt: datetime) -> datetime
     if st.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
         seit = st.last_changed
     else:
+        # Manche Geräte melden nur Änderungen: ohne Einspeisung im Winter oder ohne
+        # Gasverbrauch im Sommer steht der Wert, obwohl alles in Ordnung ist.
         seit = st.last_reported
+        if jetzt - seit > STILL_NACH and _geraet_meldet(hass, entity_id, jetzt):
+            return None
     return seit if jetzt - seit > STILL_NACH else None
 
 

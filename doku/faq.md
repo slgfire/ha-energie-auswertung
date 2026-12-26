@@ -39,7 +39,7 @@ Den gefilterten Sensor dann im HA-Energie-Dashboard statt des Originals verwende
 
 ::: details „Zähler liefert keine Werte“: Was ist kaputt?
 
-Der Zähler hat seit über 3 Tagen keinen neuen Wert gemeldet oder ist nicht verfügbar. Meist ist das Gerät offline (Wechselrichter, WLAN-Steckdose, Impulszähler). Solange fehlen Verbrauch und Kosten für diese Zeit. Der Hinweis verschwindet, sobald wieder Werte kommen.
+Der Zähler ist seit über 3 Tagen nicht verfügbar, oder er und alle anderen Sensoren desselben Geräts haben so lange nichts gemeldet. Bleibt nur der Zählerstand gleich, zum Beispiel die Einspeisung bei trübem Wetter, gibt es keinen Hinweis, solange das Gerät sonst Werte liefert. Hat der Sensor kein Gerät oder keine weiteren Sensoren (z. B. ein Template-Sensor), lässt sich das nicht unterscheiden, dann kann der Hinweis auch bei einem ruhenden Zähler erscheinen. Meist ist das Gerät offline (Wechselrichter, WLAN-Steckdose, Impulszähler). Solange fehlen Verbrauch und Kosten für diese Zeit. Der Hinweis verschwindet, sobald wieder Werte kommen.
 
 :::
 
