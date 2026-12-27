@@ -39,7 +39,7 @@ Den gefilterten Sensor dann im HA-Energie-Dashboard statt des Originals verwende
 
 ::: details „Zähler liefert keine Werte“: Was ist kaputt?
 
-Der Zähler ist seit über 3 Tagen nicht verfügbar, oder er und alle anderen Sensoren desselben Geräts haben so lange nichts gemeldet. Bleibt nur der Zählerstand gleich, zum Beispiel die Einspeisung bei trübem Wetter, gibt es keinen Hinweis, solange das Gerät sonst Werte liefert. Hat der Sensor kein Gerät oder keine weiteren Sensoren (z. B. ein Template-Sensor), lässt sich das nicht unterscheiden, dann kann der Hinweis auch bei einem ruhenden Zähler erscheinen. Meist ist das Gerät offline (Wechselrichter, WLAN-Steckdose, Impulszähler). Solange fehlen Verbrauch und Kosten für diese Zeit. Der Hinweis verschwindet, sobald wieder Werte kommen.
+Der Zähler ist nicht verfügbar und seine Statistik hat seit über 3 Tagen keine neuen Werte, oder er und alle anderen Sensoren desselben Geräts haben so lange nichts gemeldet. Bleibt nur der Zählerstand gleich, zum Beispiel die Einspeisung bei trübem Wetter, gibt es keinen Hinweis, solange das Gerät sonst Werte liefert. Hat der Sensor kein Gerät oder keine weiteren Sensoren (z. B. ein Template-Sensor), lässt sich das nicht unterscheiden, dann kann der Hinweis auch bei einem ruhenden Zähler erscheinen. Importierst du die Statistik selbst (z. B. mit `recorder.import_statistics`), kann die Entität ruhig auf „nicht verfügbar“ stehen, solange der Import läuft. Meist ist das Gerät offline (Wechselrichter, WLAN-Steckdose, Impulszähler). Solange fehlen Verbrauch und Kosten für diese Zeit. Der Hinweis verschwindet, sobald wieder Werte kommen.
 
 :::
 

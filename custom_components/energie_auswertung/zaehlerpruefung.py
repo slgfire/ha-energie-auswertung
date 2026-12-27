@@ -43,8 +43,8 @@ def _name(hass: HomeAssistant, entity_id: str) -> str:
 
 async def scheinspruenge(
     hass: HomeAssistant, entity_id: str, jetzt: datetime
-) -> tuple[list[tuple[float, float, float]], str]:
-    """Scheinsprünge der letzten PRUEF_TAGE Tage und die Einheit der Statistik."""
+) -> tuple[list[tuple[float, float, float]], str, datetime | None]:
+    """Scheinsprünge der letzten PRUEF_TAGE Tage, Einheit und Ende der letzten Statistikzeile."""
     start = jetzt - timedelta(days=PRUEF_TAGE)
 
     def _lade():
@@ -57,10 +57,12 @@ async def scheinspruenge(
     meta, zeilen = await get_instance(hass).async_add_executor_job(_lade)
     einheit = (meta.get(entity_id, (None, {}))[1] or {}).get("unit_of_measurement") or ""
     funde: list[tuple[float, float, float]] = []
-    bereinigte_aenderungen(
-        zeilen.get(entity_id, []), _TOLERANZ.get(einheit, 0.5), entity_id, funde
+    reihe = zeilen.get(entity_id, [])
+    bereinigte_aenderungen(reihe, _TOLERANZ.get(einheit, 0.5), entity_id, funde)
+    ende = (
+        dt_util.utc_from_timestamp(reihe[-1]["start"]) + timedelta(hours=1) if reihe else None
     )
-    return funde, einheit
+    return funde, einheit, ende
 
 
 def _geraet_meldet(hass: HomeAssistant, entity_id: str, jetzt: datetime) -> bool:
@@ -81,13 +83,20 @@ def _geraet_meldet(hass: HomeAssistant, entity_id: str, jetzt: datetime) -> bool
     return False
 
 
-def still_seit(hass: HomeAssistant, entity_id: str, jetzt: datetime) -> datetime | None:
+def still_seit(
+    hass: HomeAssistant,
+    entity_id: str,
+    jetzt: datetime,
+    statistik_bis: datetime | None = None,
+) -> datetime | None:
     """Zeitpunkt, seit dem der Zähler keine Werte liefert (None = in Ordnung)."""
     st = hass.states.get(entity_id)
     if st is None:
         return None  # Entität fehlt: zeigt HA selbst an
     if st.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
-        seit = st.last_changed
+        # Die Kosten kommen aus der Statistik. Wird sie importiert (z. B. aus dem Portal
+        # des Messstellenbetreibers), ist „nicht verfügbar“ bei der Entität kein Fehler.
+        seit = statistik_bis or st.last_changed
     else:
         # Manche Geräte melden nur Änderungen: ohne Einspeisung im Winter oder ohne
         # Gasverbrauch im Sommer steht der Wert, obwohl alles in Ordnung ist.
@@ -103,10 +112,10 @@ async def async_zaehler_pruefen(hass: HomeAssistant, entry) -> None:
     aktiv: set[str] = set()
     for entity_id in zaehler_entitaeten(konfig(entry)).values():
         try:
-            funde, einheit = await scheinspruenge(hass, entity_id, jetzt)
+            funde, einheit, statistik_bis = await scheinspruenge(hass, entity_id, jetzt)
         except Exception:  # noqa: BLE001
             _LOGGER.debug("Zählerprüfung für %s fehlgeschlagen", entity_id, exc_info=True)
-            funde, einheit = [], ""
+            funde, einheit, statistik_bis = [], "", None
         if funde:
             ts, gemeldet, _echt = funde[-1]
             issue = _issue_id("sprung", entity_id)
@@ -128,7 +137,7 @@ async def async_zaehler_pruefen(hass: HomeAssistant, entry) -> None:
                     "tage": str(PRUEF_TAGE),
                 },
             )
-        seit = still_seit(hass, entity_id, jetzt)
+        seit = still_seit(hass, entity_id, jetzt, statistik_bis)
         if seit is not None:
             issue = _issue_id("still", entity_id)
             aktiv.add(issue)

@@ -39,7 +39,7 @@ Then use the filtered sensor in the HA energy dashboard instead of the original.
 
 ::: details “Meter is not reporting”: what is broken?
 
-The meter has been unavailable for more than 3 days, or it and all other sensors of the same device have reported nothing for that long. If only the reading stays the same, for example grid export in dull weather, there is no notice as long as the device delivers other values. If the sensor has no device or no sibling sensors (e.g. a template sensor), the two cases cannot be told apart, so the notice can also appear for an idle meter. Usually the device is offline (inverter, Wi-Fi plug, pulse counter). Consumption and cost for that time are missing. The notice disappears as soon as values arrive again.
+The meter is unavailable and its statistics have had no new values for more than 3 days, or it and all other sensors of the same device have reported nothing for that long. If only the reading stays the same, for example grid export in dull weather, there is no notice as long as the device delivers other values. If the sensor has no device or no sibling sensors (e.g. a template sensor), the two cases cannot be told apart, so the notice can also appear for an idle meter. If you import the statistics yourself (e.g. with `recorder.import_statistics`), the entity may be unavailable as long as the import keeps running. Usually the device is offline (inverter, Wi-Fi plug, pulse counter). Consumption and cost for that time are missing. The notice disappears as soon as values arrive again.
 
 :::
 

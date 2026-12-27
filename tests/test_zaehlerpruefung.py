@@ -144,3 +144,24 @@ async def test_unveraenderter_wert_bei_lebendem_geraet(setup_umgebung, freezer):
     hass.states.async_set("sensor.leistung", "70")
     await async_zaehler_pruefen(hass, entry)
     assert ir.async_get(hass).async_get_issue(DOMAIN, STILL) is not None
+
+
+async def test_nicht_verfuegbar_mit_importierter_statistik(setup_umgebung, freezer):
+    """Import per recorder/import_statistics: Die Entität ist absichtlich nicht verfügbar."""
+    hass = setup_umgebung
+    entry = _entry(hass)
+    hass.states.async_set(NETZ, "unavailable")
+    freezer.tick(timedelta(hours=100))
+    await _statistik(hass, mit_sprung=False)  # letzte Zeile vor 8 Stunden
+    await async_zaehler_pruefen(hass, entry)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, STILL) is None
+
+    # Der Import bleibt aus: Hinweis mit dem Ende der letzten Statistikzeile
+    ende = dt_util.utcnow().replace(minute=0, second=0, microsecond=0) - timedelta(hours=7)
+    freezer.tick(timedelta(hours=73))
+    await async_zaehler_pruefen(hass, entry)
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, STILL)
+    assert issue is not None
+    assert issue.translation_placeholders["seit"] == dt_util.as_local(ende).strftime(
+        "%d.%m.%Y %H:%M"
+    )
