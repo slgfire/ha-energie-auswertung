@@ -39,6 +39,18 @@ Ein bestehender Vertrag wird über dasselbe Formular geändert, im Dashboard hei
 
 Findet das Formular keinen Vertrag, legt es einen neuen an. **Zählernummer** und **MaLo-ID** übernimmt der neue Vertrag dann vom letzten Vertrag derselben Sparte, wenn du sie nicht selbst einträgst. Beide sind aus Datenschutzgründen nicht in den Sensor-Attributen und erscheinen deshalb nicht im vorausgefüllten Formular.
 
+## Dynamischer Tarif
+
+Bei Tarifen mit stündlich wechselndem Preis (z. B. Tibber) wählst du im Vertragsformular unter **Dynamischer Preis (Sensor)** den Sensor mit dem aktuellen Preis. Den Arbeitspreis lässt du leer, den Grundpreis trägst du wie gewohnt ein. Die Integration rechnet dann jede Stunde mit ihrem eigenen Preis.
+
+- Der Sensor muss den **vollen Preis je kWh** liefern, also mit Steuern, Umlagen und Netzentgelt. Ein reiner Börsenpreis ergibt zu niedrige Kosten. Möglich sind €/kWh, ct/kWh und €/MWh.
+- Er braucht eine **Langzeitstatistik** (`state_class: measurement`). Preise aus der Zeit, bevor es den Sensor in Home Assistant gab, fehlen.
+- Fehlt der Preis einer Stunde, gilt der Durchschnitt des Monats. Wie viele Stunden im laufenden Jahr fehlen, steht in den Vertragsdetails und im Attribut `stunden_ohne_preis` des Sensors „… Kosten Jahr bisher“.
+- Prognose, Nachzahlung/Guthaben, PV-Ersparnis und Vergleich rechnen mit deinem **Durchschnittspreis** der letzten 12 Monate, gewichtet mit deinem Verbrauch. Er ist mit „Ø“ gekennzeichnet.
+- Wechselt der Preis alle 15 Minuten, rechnet die Integration mit dem Mittelwert der Stunde. Die Kosten können dann leicht von der Rechnung abweichen.
+
+**Wechsel zwischen dynamisch und fest:** Trag für jeden Abschnitt einen eigenen Vertrag mit eigenem **Gültig ab** ein und setz beim alten das Vertragsende. Der Wechsel geht an jedem Tag, auch mitten im Monat. Hast du den Sensor versehentlich eingetragen, leerst du das Feld wieder und trägst den Arbeitspreis ein.
+
 ## Nachzahlung oder Guthaben
 
 Ist im Vertrag ein **Abschlag** eingetragen, zeigen die Vertragsdetails (Zeile des laufenden Vertrags antippen) unter **Voraussichtlich**, ob am Ende des Vertragsjahres eine Nachzahlung oder ein Guthaben herauskommt und welcher Abschlag passen würde.

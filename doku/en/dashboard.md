@@ -39,6 +39,18 @@ An existing contract is changed with the same form; in the dashboard the button 
 
 If the form finds no contract, it creates a new one. The new contract then takes the **meter number** and **MaLo ID** from the last contract of the same energy type, unless you enter them yourself. For privacy reasons both are not in the sensor attributes, so they do not appear in the pre-filled form.
 
+## Dynamic tariff
+
+For tariffs with a price that changes every hour (e.g. Tibber), select the sensor with the current price under **Dynamic price (sensor)** in the contract form. Leave the unit price empty and enter the base price as usual. The integration then calculates every hour with its own price.
+
+- The sensor must provide the **full price per kWh**, including taxes, levies and grid fees. A bare exchange price results in costs that are too low. €/kWh, ct/kWh and €/MWh are supported.
+- It needs **long-term statistics** (`state_class: measurement`). Prices from before the sensor existed in Home Assistant are missing.
+- If the price of an hour is missing, the average of the month is used. The number of missing hours in the current year is shown in the contract details and in the attribute `stunden_ohne_preis` of the cost sensor for the current year.
+- Forecast, expected balance, PV savings and comparison use your **average price** of the last 12 months, weighted by your consumption. It is marked with “Ø”.
+- If the price changes every 15 minutes, the integration uses the hourly average. Costs can then differ slightly from the bill.
+
+**Switching between dynamic and fixed:** Enter a separate contract with its own **Valid from** date for each period and set the end date of the old one. You can switch on any day, even in the middle of a month. If you selected the sensor by mistake, clear the field again and enter the unit price.
+
 ## Back payment or credit
 
 If a contract has an **instalment**, the contract details (tap the row of the current contract) show under **Expected** whether the contract year will end with a back payment or a credit, and which instalment would fit.

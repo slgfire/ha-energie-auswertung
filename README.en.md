@@ -22,6 +22,7 @@ Home Assistant integration for energy costs and consumption: contracts and tarif
 
 - Cost of the year so far, forecast and effective price per energy type from the long-term statistics of your meters
 - Several contracts per year and energy type (price change, change of supplier), cost calculated per month and pro rata per day
+- Dynamic tariffs (e.g. Tibber): hourly costs with the price sensor, switch to a fixed price at any time
 - Sensors for the HA energy dashboard (current price per energy type)
 - Forecast per energy type: back payment or credit, suitable instalment
 - Compare offers with your current contract using your own consumption

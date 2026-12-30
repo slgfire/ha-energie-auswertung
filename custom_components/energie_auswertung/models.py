@@ -49,6 +49,8 @@ class Vertrag:
     brennwert: float | None = None
     zustandszahl: float | None = None
     paperless_doc_id: int | None = None
+    # Dynamischer Tarif: Sensor mit dem Stundenpreis; der Arbeitspreis ist dann nur Ersatz
+    preis_sensor: str | None = None
 
     _DATEN = ("vertragsbeginn", "vertragsende", "bonus_ausgezahlt_am", "kuendigung_bis")
 

@@ -6,6 +6,9 @@ Rechenregel je Tag t im Zeitraum [1.1., bis] (bis inklusive), Monat m:
   Tage 1..bis.day. ``monats_kwh[m]`` verteilt sich gleichmäßig auf die Tage
   von M; jeder Tag kostet kWh/len(M) × Arbeitspreis des an dem Tag gültigen
   Vertrags.
+* Tage mit dynamischem Vertrag stehen mit gemessenen kWh und Kosten in ``tage``
+  (siehe ``dynamisch``). Nur der übrige Verbrauch des Monats verteilt sich dann
+  auf die übrigen Tage.
 * Grundpreis: GP / Tage im Monat je abgedecktem Tag.
 * Bonus: bonus_eur / Vertragsdauer in Tagen je abgedecktem Tag.
 * Tage ohne Vertrag erzeugen keine Kosten und werden in
@@ -59,6 +62,7 @@ def _rechne(
     sparte: str,
     jahr: int,
     bis: date,
+    tage: dict[date, tuple[float, float]] | None = None,
 ) -> tuple[Kosten, Vertrag | None]:
     """Ungerundete Rechnung plus Vertrag des letzten abgedeckten Tages."""
     if bis.year > jahr:
@@ -75,17 +79,31 @@ def _rechne(
         tage_mess = bis.day if monat == bis.month else tage_monat
         kwh = float(monats_kwh.get(monat) or 0)
         kwh_summe += kwh
+        gemessen = {
+            t: tage[date(jahr, monat, t)]
+            for t in range(1, tage_mess + 1)
+            if tage and date(jahr, monat, t) in tage
+        }
+        offen = tage_mess - len(gemessen)
+        if gemessen:
+            kwh = max(kwh - sum(k for k, _eur in gemessen.values()), 0.0)
         for tag_nr in range(1, tage_mess + 1):
             v = vertrag_am(vertraege, sparte, date(jahr, monat, tag_nr))
             if v is None:
                 ohne += 1
                 continue
             letzter = v
-            arbeit += kwh / tage_mess * v.arbeitspreis_ct / 100
+            if tag_nr in gemessen:
+                arbeit += gemessen[tag_nr][1]
+            else:
+                arbeit += kwh / offen * v.arbeitspreis_ct / 100
             grund += v.grundpreis_eur_monat / tage_monat
             dauer = (v.vertragsende - v.vertragsbeginn).days + 1
             if v.bonus_eur and dauer > 0:
                 bonus += v.bonus_eur / dauer
+        if not offen and letzter:
+            # Prognose am letzten Tag des Monats: Rest zum Durchschnittspreis
+            arbeit += kwh * letzter.arbeitspreis_ct / 100
     eur = arbeit + grund - bonus
     return (
         Kosten(round(eur, 2), round(kwh_summe, 2), ohne, _effektiv_ct(eur, kwh_summe)),
@@ -99,13 +117,14 @@ def kosten_zeitraum(
     sparte: str,
     jahr: int,
     bis: date,
+    tage: dict[date, tuple[float, float]] | None = None,
 ) -> Kosten:
     """Kosten vom 1.1. des Jahres bis ``bis`` (inklusive).
 
     Liegt ``bis`` in einem späteren Jahr, wird das ganze Jahr gerechnet;
     Monate nach ``bis`` werden ignoriert.
     """
-    return _rechne(monats_kwh, vertraege, sparte, jahr, bis)[0]
+    return _rechne(monats_kwh, vertraege, sparte, jahr, bis, tage)[0]
 
 
 def profil(vorjahr_monats_kwh: dict[int, float] | None) -> list[float]:
@@ -128,6 +147,7 @@ def prognose(
     jahr: int,
     jetzt: datetime,
     profil_anteile: list[float],
+    tage: dict[date, tuple[float, float]] | None = None,
 ) -> tuple[Kosten, float]:
     """Kosten fürs ganze Jahr und hochgerechneter Jahresverbrauch (kWh)."""
     m = jetzt.month
@@ -148,7 +168,7 @@ def prognose(
             voll[i] = gemessen + kwh_prognose * profil_anteile[i - 1] * (1 - teil)
         else:
             voll[i] = kwh_prognose * profil_anteile[i - 1]
-    kosten = kosten_zeitraum(voll, vertraege, sparte, jahr, date(jahr, 12, 31))
+    kosten = kosten_zeitraum(voll, vertraege, sparte, jahr, date(jahr, 12, 31), tage)
     return kosten, round(kwh_prognose)
 
 
@@ -179,13 +199,14 @@ def jahreskosten(
     vertraege: list[Vertrag],
     ist_werte: list[IstWert],
     bis: date | None = None,
+    tage: dict[date, tuple[float, float]] | None = None,
 ) -> dict:
     """Jahreskosten: Ist-Wert aus der Rechnung, sonst berechnet.
 
     ``bis`` (Standard 31.12.) begrenzt die Rechnung für das laufende Jahr.
     """
     kosten, letzter = _rechne(
-        monats_kwh, vertraege, sparte, jahr, bis or date(jahr, 12, 31)
+        monats_kwh, vertraege, sparte, jahr, bis or date(jahr, 12, 31), tage
     )
     anbieter = letzter.anbieter if letzter else ""
     for ist in ist_werte:

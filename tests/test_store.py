@@ -30,7 +30,7 @@ def test_vertrag_roundtrip():
         "abschlag_eur_monat": 80.0, "kuendigungsfrist": "4 Wochen",
         "kuendigung_bis": "2026-12-01", "gekuendigt": True, "annahme_kwh": 12000,
         "zaehler": "Z-1", "malo_id": "M-1", "brennwert": 11.2,
-        "zustandszahl": 0.95, "paperless_doc_id": 7,
+        "zustandszahl": 0.95, "paperless_doc_id": 7, "preis_sensor": None,
     }
     assert Vertrag.from_dict(d).to_dict() == d
 

@@ -93,6 +93,9 @@ function vertragImJahr(vertraege, jahr, sparte) {
  * 1. Zeitstrahl-Karte
  * ==================================================================== */
 
+/** Arbeitspreis eines Vertrags; bei dynamischem Tarif der bisherige Durchschnitt. */
+const preisCt = (v) => (v.preis_sensor && istZahl(v.durchschnitt_ct) ? v.durchschnitt_ct : v.arbeitspreis_ct);
+
 class EnergieZeitstrahlCard extends HTMLElement {
   setConfig(config) {
     this._config = Object.assign({ jahre: 6 }, config);
@@ -219,13 +222,13 @@ class EnergieZeitstrahlCard extends HTMLElement {
         } else if (v && y > j0) {
           const pk = this._ent(`${sp.k}_kosten_jahr_prognose`);
           const kwh = v.annahme_kwh || (pk ? parseFloat(pk.attributes.verbrauch_prognose_kwh) : NaN);
-          if (kwh > 0) ct = (((kwh * v.arbeitspreis_ct) / 100 + 12 * (v.grundpreis_eur_monat || 0) - (v.bonus_eur || 0)) / kwh) * 100;
+          if (kwh > 0) ct = (((kwh * preisCt(v)) / 100 + 12 * (v.grundpreis_eur_monat || 0) - (v.bonus_eur || 0)) / kwh) * 100;
           art = "schaetzung";
         }
         if (ct !== null && !isFinite(ct)) ct = null;
         zellen[`${y}|${sp.k}`] = {
           name, tarif, status, wechsel, btns: b.join(""), ct, art, v, i,
-          ap: v ? v.arbeitspreis_ct : i ? i.arbeitspreis_ct : null,
+          ap: v ? preisCt(v) : i ? i.arbeitspreis_ct : null,
           bonus: v ? v.bonus_eur : i ? i.bonus_eur : null,
         };
       });
@@ -295,6 +298,15 @@ class EnergieZeitstrahlCard extends HTMLElement {
     return zeile(t("Voraussichtlich"), `${text}<br><small>${extra}</small>`);
   }
 
+  /** Zusatz beim dynamischen Tarif; Lücken nur für das laufende Jahr bekannt. */
+  _dynamisch(sp, v) {
+    const e = this._ent(`${sp.k}_kosten_jahr_bisher`);
+    const n = e && e.attributes.stunden_ohne_preis;
+    const jetzt = String(new Date().getFullYear());
+    const luecke = n > 0 && v.vertragsende.slice(0, 4) >= jetzt && v.vertragsbeginn.slice(0, 4) <= jetzt;
+    return `<br><small>${t("dynamisch, Stundenpreis")}${luecke ? ` · ${t("{n} Std. ohne Preis", { n })}` : ""}</small>`;
+  }
+
   _info(sp, y, z, j0) {
     const zeile = (k, w) => `<tr><td>${k}</td><td>${w}</td></tr>`;
     const { v, i } = z;
@@ -309,7 +321,7 @@ class EnergieZeitstrahlCard extends HTMLElement {
         ? `${euro(v.bonus_eur)} ${v.bonus_ausgezahlt_am ? `<span class="gut">✔ ${ESC(datum(v.bonus_ausgezahlt_am))}</span>` : `<span class="warn">${t("offen")}</span>`}`
         : "–";
       h += `<div class="ih">${t("Vertrag")}${v.tarif ? " · " + ESC(v.tarif) : ""}</div><table>
-        ${zeile(t("Arbeitspreis"), `<b>${zahl(v.arbeitspreis_ct, 2)} ct/kWh</b>`)}
+        ${zeile(t("Arbeitspreis"), `<b>${v.preis_sensor ? "Ø " : ""}${zahl(preisCt(v), 2)} ct/kWh</b>${v.preis_sensor ? this._dynamisch(sp, v) : ""}`)}
         ${zeile(t("Grundpreis"), euro(v.grundpreis_eur_monat) + " / " + t("Monat"))}
         ${zeile(t("Bonus"), bonus + (v.bonus_details ? `<br><small>${ESC(v.bonus_details)}</small>` : ""))}
         ${zeile(t("Laufzeit"), `${ESC(datum(v.vertragsbeginn))} – ${ESC(datum(v.vertragsende))}`)}
@@ -748,6 +760,7 @@ class EnergieEingabeCard extends HTMLElement {
     for (const f of Object.keys(this._felder || {})) {
       if (!["jahr", "sparte", "gueltig_ab"].includes(f)) w[f] = v[VERTRAG_ATTR[f] || f];
     }
+    if (v.preis_sensor && !v.arbeitspreis_ct) delete w.arbeitspreis_ct; // nur ein Platzhalter
     return { id: v.id, werte: w,
       hinweis: t("Bestehender Vertrag {a} ({b}): Die Werte sind vorausgefüllt. Ändere nur, was neu ist.", b) };
   }
@@ -794,6 +807,9 @@ class EnergieEingabeCard extends HTMLElement {
       if (this._config.aktion === "vertrag_eintragen" && this._auto && k in this._auto && this._auto[k] === w) continue;
       daten[k] = w;
     }
+    // Geleerter Preissensor: leer mitschicken, damit wieder der feste Preis gilt
+    const ps = "preis_sensor";
+    if (this._auto && this._auto[ps] && !(this._daten || {})[ps]) daten[ps] = "";
     const knopf = this.shadowRoot.querySelector('[data-a="senden"]');
     knopf.disabled = true;
     this._fehler("");
@@ -935,7 +951,7 @@ class EnergieVergleichCard extends HTMLElement {
     const d = new Date();
     const heute = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     return (this._attr.vertraege || [])
-      .filter((v) => v.sparte === this._k && istZahl(v.arbeitspreis_ct) && (!v.vertragsende || v.vertragsende >= heute))
+      .filter((v) => v.sparte === this._k && preisCt(v) > 0 && (!v.vertragsende || v.vertragsende >= heute))
       .sort((a, b) => (a.vertragsbeginn < b.vertragsbeginn ? -1 : 1))
       .map((v) => ({ v, kommt: v.vertragsbeginn > heute }));
   }
@@ -1059,9 +1075,9 @@ class EnergieVergleichCard extends HTMLElement {
         : `<small class="${d < 0 ? "gut" : "warn"}">${t(d < 0 ? "Angebot {b} günstiger" : "Angebot {b} teurer", { b: euro(Math.abs(d), 0) })}</small>`;
     };
     const zeilen = this._vertraege().map(({ v, kommt }) => {
-      const ohne = jahreskosten(kwh, v.arbeitspreis_ct, v.grundpreis_eur_monat);
+      const ohne = jahreskosten(kwh, preisCt(v), v.grundpreis_eur_monat);
       const mit = ohne - (v.bonus_eur || 0);
-      return `<tr><th>${ESC(v.anbieter)}<small>${kommt ? t("ab {d}", { d: datum(v.vertragsbeginn) }) : t("läuft")} · ${zahl(v.arbeitspreis_ct, 2)} ct</small></th>
+      return `<tr><th>${ESC(v.anbieter)}<small>${kommt ? t("ab {d}", { d: datum(v.vertragsbeginn) }) : t("läuft")} · ${v.preis_sensor ? "Ø " : ""}${zahl(preisCt(v), 2)} ct</small></th>
         <td>${euro(ohne, 0)}${angebot ? diff(angebot.ohne, ohne) : ""}</td><td>${euro(mit, 0)}${angebot ? diff(angebot.mit, mit) : ""}</td></tr>`;
     }).join("");
     box.innerHTML = `<table><thead><tr><td></td><td>${t("ohne Bonus")}</td><td>${t("mit Bonus")}</td></tr></thead><tbody>${zeilen}
@@ -1291,7 +1307,7 @@ function vertragsKachel(vt, s, d, nav) {
     icon: d ? ({ strom: "mdi:flash-outline", gas: "mdi:fire-circle", waermepumpe: "mdi:heat-pump-outline" }[s.k] || s.icon) : s.icon,
     color: `${v}{{ '${s.farbe}' if v else 'disabled' }}`,
     primary: `${v}{{ (v.anbieter ~ ' · ' ~ v.tarif) if v else '${t("noch kein Vertrag")}' }}`,
-    secondary: `${v}{{ now().year + ${d} }}{% if v %} · {{ v.arbeitspreis_ct|string${J_KOMMA()} }} ct · ` +
+    secondary: `${v}{{ now().year + ${d} }}{% if v %} · {{ (('Ø %.2f'|format(v.durchschnitt_ct)) if v.preis_sensor and v.durchschnitt_ct else v.arbeitspreis_ct|string)${J_KOMMA()} }} ct · ` +
       `{{ '%.2f'|format(v.grundpreis_eur_monat or 0)${J_KOMMA()} }} €/${t("M")} · ${t("Bonus")} {{ '%.0f'|format(v.bonus_eur or 0) }} €` +
       `{% if v.gekuendigt %} · ${t("gekündigt")}{% elif v.kuendigung_bis %} · ${t("kündigen bis")} {{ as_timestamp(v.kuendigung_bis)|timestamp_custom('${J_DATUM(true)}') }}{% endif %}{% endif %}`,
     badge_icon: `${v}{% if v and v.gekuendigt %}mdi:check{% elif v and v.kuendigung_bis and (as_datetime(v.kuendigung_bis).date() - now().date()).days <= 42 %}mdi:alert{% endif %}`,
@@ -1622,6 +1638,8 @@ const EN_TEXTE = {
   "Angebot {b} günstiger": "offer {b} cheaper",
   "Angebot {b} teurer": "offer {b} more expensive",
   "Arbeitspreis eintragen": "enter the unit price",
+  "dynamisch, Stundenpreis": "dynamic, hourly price",
+  "{n} Std. ohne Preis": "{n} h without a price",
   "Bitte den Jahresverbrauch eintragen.": "Please enter the annual consumption.",
   "Kosten für 12 Monate mit {k} kWh. Preise brutto eingeben. Einen Bonus gibt es meist nur im ersten Jahr. Das Angebot wird nicht gespeichert.":
     "Cost for 12 months at {k} kWh. Enter prices including tax. A bonus usually applies to the first year only. The offer is not saved.",

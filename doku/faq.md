@@ -55,9 +55,9 @@ Welcher Vertrag gilt, entscheidet die Integration tagesgenau: Beginnt der neue V
 
 :::
 
-::: details Was passiert mit Zeiten ohne Vertrag (z. B. dynamischer Tarif)?
+::: details Was passiert mit Zeiten ohne Vertrag?
 
-Tage ohne eingetragenen Vertrag kosten in der Rechnung 0 €. Ihr Verbrauch zählt trotzdem mit, dadurch fällt der Effektivpreis des Jahres zu niedrig aus. Die Zahl dieser Tage steht im Attribut `tage_ohne_vertrag` des Sensors „… Kosten Jahr bisher“. Für einen dynamischen Tarif kannst du ersatzweise einen Vertrag mit deinem Durchschnittspreis eintragen, das ist nicht exakt, reicht aber für den Jahresvergleich.
+Tage ohne eingetragenen Vertrag kosten in der Rechnung 0 €. Ihr Verbrauch zählt trotzdem mit, dadurch fällt der Effektivpreis des Jahres zu niedrig aus. Die Zahl dieser Tage steht im Attribut `tage_ohne_vertrag` des Sensors „… Kosten Jahr bisher“. Einen dynamischen Tarif trägst du mit seinem [Preissensor](dashboard#dynamischer-tarif) ein. Fehlen dir für diese Zeit die Stundenpreise, nimm ersatzweise einen Vertrag mit deinem Durchschnittspreis. Das ist nicht exakt, reicht aber für den Jahresvergleich.
 
 :::
 
@@ -111,7 +111,7 @@ Nein. Verträge, Boni und Ist-Werte lassen sich auch über die Formulare im Dash
 ## Was nicht unterstützt wird
 
 - Öl (Lieferungen statt Vertrag), Fernwärme, Holz/Pellets
-- Dynamische Tarife (Tibber o. ä.), HT/NT-Zähler, Wasser
+- HT/NT-Zähler, Wasser
 - Mehrere Zähler pro Sparte (z. B. zwei Gaszähler)
 - Oberfläche in anderen Sprachen als Deutsch und Englisch
 

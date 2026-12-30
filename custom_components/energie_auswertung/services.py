@@ -23,6 +23,7 @@ from .const import (
 )
 from .models import IstWert, Vertrag
 from .paperless import PaperlessClient, PaperlessNichtGefunden, async_paperless_sync
+from .statistik import hat_preis_statistik
 from .store import EnergieStore
 
 _NAME = {"strom": "Strom", "waermepumpe": "Wärmepumpe", "gas": "Gas"}
@@ -93,6 +94,7 @@ _VERTRAG_FELDER = [
     ("malo_id", "malo_id", "MaLo-ID", text),
     ("brennwert", "brennwert", None, zahl),
     ("zustandszahl", "zustandszahl", None, zahl),
+    ("preis_sensor", "preis_sensor", None, text),
 ]
 
 
@@ -151,7 +153,8 @@ def _vertrag_suchen(daten, p) -> tuple[Vertrag | None, str]:
     return EnergieStore.vertrag_finden(daten, p["sparte"], p["jahr"], datum(p.get("gueltig_ab"))), name
 
 
-_NAME_FELD = {"zaehler": "Zählernummer", "malo_id": "MaLo-ID"}
+_NAME_FELD = {"zaehler": "Zählernummer", "malo_id": "MaLo-ID",
+              "preis_sensor": "Dynamischer Preis (Sensor)"}
 
 
 def _gesperrt(
@@ -176,8 +179,14 @@ def async_setup_services(hass: HomeAssistant) -> None:
         jahr = p["jahr"]
         werte = {a: (pl, w(p.get(f))) for f, a, pl, w in _VERTRAG_FELDER}
         werte = {a: v for a, v in werte.items() if v[1] is not None}
-        if not werte:
+        # Leer übergeben heißt: zurück zum festen Preis
+        fest = "preis_sensor" in p and _leer(p["preis_sensor"])
+        if not werte and not fest:
             raise _fehler("keine_werte")
+        if "preis_sensor" in werte and not await hat_preis_statistik(
+            hass, werte["preis_sensor"][1]
+        ):
+            raise _fehler("preis_sensor_ohne_statistik", sensor=werte["preis_sensor"][1])
         v, name = _vertrag_suchen(daten, p)
         neu = v is None
         uebernommen: list[str] = []
@@ -185,6 +194,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             fehlend = [
                 n for n, a in (("Anbieter", "anbieter"), ("Arbeitspreis", "arbeitspreis_ct"),
                                ("Grundpreis", "grundpreis_eur_monat")) if a not in werte
+                and not (a == "arbeitspreis_ct" and "preis_sensor" in werte)
             ]
             if fehlend:
                 raise _fehler("pflichtfeld_neu", name=name, fehlend=", ".join(fehlend))
@@ -197,6 +207,10 @@ def async_setup_services(hass: HomeAssistant) -> None:
             )
             uebernommen = [_NAME_FELD[a] for a in EnergieStore.vom_vorgaenger(
                 daten, v, beginn, set(werte))]
+        elif fest and v.preis_sensor and not (
+            werte.get("arbeitspreis_ct", (None, v.arbeitspreis_ct))[1]
+        ):
+            raise _fehler("pflichtfeld_fest", name=name)
         # erst auf einer Kopie prüfen, damit bei Fehlern nichts halb geändert ist
         neu_beginn = werte["vertragsbeginn"][1] if "vertragsbeginn" in werte else v.vertragsbeginn
         if neu_beginn.year != jahr:
@@ -207,13 +221,18 @@ def async_setup_services(hass: HomeAssistant) -> None:
                           beginn=neu_beginn.isoformat())
         for a, (_pl, w) in werte.items():
             setattr(v, a, w)
+        if fest:
+            v.preis_sensor = None
         if neu:
             daten.vertraege.append(v)
         pl_werte = {pl: (w.isoformat() if isinstance(w, date) else w)
                     for _a, (pl, w) in werte.items() if pl}
         zusatz = await _paperless_setzen(hass, entry, v, pl_werte)
         await _speichern(entry, daten)
-        geaendert = ", ".join(pl or a for a, (pl, _w) in werte.items())
+        geaendert = ", ".join(
+            [pl or _NAME_FELD.get(a, a) for a, (pl, _w) in werte.items()]
+            + (["fester Preis"] if fest else [])
+        )
         return {"meldung": f"Vertrag {name} ({v.anbieter}) "
                 f"{'angelegt' if neu else 'ergänzt'}: {geaendert}{zusatz}"
                 + (f" ({', '.join(uebernommen)} vom vorherigen Vertrag übernommen)"

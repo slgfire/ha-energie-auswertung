@@ -79,7 +79,11 @@ def _sparte(s: str) -> list[EnergieSensorBeschreibung]:
             native_unit_of_measurement=f"{EUR}/kWh",
             state_class=SensorStateClass.MEASUREMENT,
             suggested_display_precision=4,
-            wert=lambda d, _c: round(erg(d).vertrag.arbeitspreis_ct / 100, 5),
+            wert=lambda d, c: (
+                None
+                if (ct := c.preis_jetzt_ct(erg(d).vertrag)) is None
+                else round(ct / 100, 5)
+            ),
             attribute=lambda d, _c: {
                 "grundpreis_eur_monat": erg(d).vertrag.grundpreis_eur_monat,
                 "bonus_eur": erg(d).vertrag.bonus_eur,
@@ -95,6 +99,11 @@ def _sparte(s: str) -> list[EnergieSensorBeschreibung]:
             attribute=lambda d, _c: {
                 "tage_ohne_vertrag": erg(d).kosten_bisher.tage_ohne_vertrag,
                 "verbrauch_kwh": erg(d).kosten_bisher.kwh,
+                **(
+                    {}
+                    if erg(d).stunden_ohne_preis is None
+                    else {"stunden_ohne_preis": erg(d).stunden_ohne_preis}
+                ),
             },
         ),
         EnergieSensorBeschreibung(
@@ -176,7 +185,12 @@ GLOBAL = [
         entity_category=EntityCategory.DIAGNOSTIC,
         wert=lambda d, _c: len(d.daten.vertraege),
         attribute=lambda d, c: {
-            "vertraege": [bereinigt(v) for v in d.daten.vertraege],
+            "vertraege": [
+                {**bereinigt(v), "durchschnitt_ct": d.durchschnitt.get(v.id)}
+                if v.preis_sensor
+                else bereinigt(v)
+                for v in d.daten.vertraege
+            ],
             "ist_werte": [i.to_dict() for i in d.daten.ist_werte],
             "paperless_url": konfig(c.config_entry).get(CONF_PAPERLESS_URL),
             "zaehler_entitaeten": zaehler_entitaeten(konfig(c.config_entry)),

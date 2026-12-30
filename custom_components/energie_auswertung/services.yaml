@@ -41,6 +41,10 @@ vertrag_eintragen:
           min: 0
           max: 10000000
           unit_of_measurement: ct/kWh
+    preis_sensor:
+      selector:
+        entity:
+          domain: sensor
     grundpreis_eur_monat:
       selector:
         number:

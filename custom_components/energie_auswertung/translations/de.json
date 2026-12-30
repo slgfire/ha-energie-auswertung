@@ -333,6 +333,12 @@
     "keine_werte": {
       "message": "Keine Werte angegeben, nichts geändert."
     },
+    "preis_sensor_ohne_statistik": {
+      "message": "{sensor} hat noch keine Langzeitstatistik mit Preisen. Der Sensor braucht `state_class: measurement`; bei einem neuen Sensor nach einer Stunde noch einmal versuchen."
+    },
+    "pflichtfeld_fest": {
+      "message": "Vertrag {name}: Ohne dynamischen Preis bitte den Arbeitspreis eintragen."
+    },
     "pflichtfeld_neu": {
       "message": "Neuer Vertrag {name}: {fehlend} fehlt."
     },
@@ -403,6 +409,10 @@
         "arbeitspreis_ct": {
           "name": "Arbeitspreis",
           "description": "Arbeitspreis"
+        },
+        "preis_sensor": {
+          "name": "Dynamischer Preis (Sensor)",
+          "description": "Nur bei dynamischen Tarifen, z. B. Tibber: Sensor mit dem aktuellen Preis inkl. Steuern und Netzentgelt. Bei festem Preis leer lassen."
         },
         "grundpreis_eur_monat": {
           "name": "Grundpreis",

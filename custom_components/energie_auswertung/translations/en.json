@@ -333,6 +333,12 @@
     "keine_werte": {
       "message": "No values given, nothing changed."
     },
+    "preis_sensor_ohne_statistik": {
+      "message": "{sensor} has no long-term statistics with prices yet. The sensor needs `state_class: measurement`; for a new sensor, try again after an hour."
+    },
+    "pflichtfeld_fest": {
+      "message": "Contract {name}: Without a dynamic price, please enter the unit price."
+    },
     "pflichtfeld_neu": {
       "message": "New contract {name}: {fehlend} missing."
     },
@@ -403,6 +409,10 @@
         "arbeitspreis_ct": {
           "name": "Energy price",
           "description": "Price per kWh in cents."
+        },
+        "preis_sensor": {
+          "name": "Dynamic price (sensor)",
+          "description": "Only for dynamic tariffs, e.g. Tibber: sensor with the current price including taxes and grid fees. Leave empty for a fixed price."
         },
         "grundpreis_eur_monat": {
           "name": "Standing charge",

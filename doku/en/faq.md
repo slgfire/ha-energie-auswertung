@@ -55,9 +55,9 @@ Which contract applies is decided per day: if the new contract starts on the 17t
 
 :::
 
-::: details What happens to periods without a contract (e.g. a dynamic tariff)?
+::: details What happens to periods without a contract?
 
-Days without a contract cost 0 € in the calculation. Their consumption is still counted, so the effective price of that year comes out too low. The number of such days is in the attribute `tage_ohne_vertrag` of the sensor “… costs year to date”. For a dynamic tariff you can enter a contract with your average price instead; not exact, but good enough for comparing years.
+Days without a contract cost 0 € in the calculation. Their consumption is still counted, so the effective price of that year comes out too low. The number of such days is in the attribute `tage_ohne_vertrag` of the sensor “… costs year to date”. Enter a dynamic tariff with its [price sensor](dashboard#dynamic-tariff). If you have no hourly prices for that time, enter a contract with your average price instead. That is not exact but good enough for comparing years.
 
 :::
 
@@ -111,7 +111,7 @@ No. Contracts, bonuses and actual values can also be entered via the forms in th
 ## Not supported
 
 - Heating oil (deliveries instead of a contract), district heating, wood/pellets
-- Dynamic tariffs (Tibber etc.), dual-rate (HT/NT) meters, water
+- Dual-rate (HT/NT) meters, water
 - Several meters per energy type (e.g. two gas meters)
 - UI languages other than German and English
 

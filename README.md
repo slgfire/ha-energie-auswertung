@@ -25,6 +25,7 @@ Home-Assistant-Integration für Energiekosten und Verbrauch: Verträge und Tarif
 
 - Kosten Jahr bisher, Prognose und Effektivpreis je Sparte aus der Langzeitstatistik deiner Zähler
 - Mehrere Verträge pro Jahr und Sparte (Preisanpassung, Anbieterwechsel), Kosten monatlich und tagesanteilig
+- Dynamische Tarife (z. B. Tibber): stündliche Kosten mit dem Preissensor, Wechsel zu festem Preis jederzeit
 - Sensoren für das HA-Energie-Dashboard (Preis aktuell je Sparte)
 - Vorhersage je Sparte: Nachzahlung oder Guthaben, passender Abschlag
 - Angebote mit dem eigenen Verbrauch gegen den laufenden Vertrag rechnen

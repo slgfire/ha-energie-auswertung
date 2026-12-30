@@ -14,6 +14,8 @@ from homeassistant.components.recorder.statistics import (
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
+from .dynamisch import faktor_ct
+
 _LOGGER = logging.getLogger(__name__)
 
 _FAKTOR = {"kWh": 1.0, "Wh": 0.001, "MWh": 1000.0}
@@ -100,16 +102,12 @@ def bereinigte_aenderungen(
     return ergebnis
 
 
-async def monatswerte(
-    hass: HomeAssistant,
-    entity_id: str,
-    jahr: int,
-    umrechnung: Callable[[int, float], float] | None = None,
-) -> dict[int, float]:
-    """Monatlicher Verbrauch in kWh (Monate ohne Daten fehlen).
+async def stundenwerte(
+    hass: HomeAssistant, entity_id: str, jahr: int
+) -> tuple[list[tuple[float, datetime, float]], str | None]:
+    """Stündlicher Verbrauch (start_ts, lokaler Beginn, Änderung) und die Einheit.
 
-    Grundlage sind die Stundenwerte, damit Scheinsprünge erkannt werden können
-    (siehe ``bereinigte_aenderungen``).
+    Ohne Scheinsprünge, siehe ``bereinigte_aenderungen``.
     """
     zone = dt_util.DEFAULT_TIME_ZONE
     start = datetime(jahr, 1, 1, tzinfo=zone)
@@ -134,14 +132,67 @@ async def monatswerte(
     einheit = (meta.get(entity_id, (None, {}))[1] or {}).get("unit_of_measurement")
     toleranz = _TOLERANZ.get(einheit, 0.5)
 
-    summen: dict[int, float] = {}
+    stunden: list[tuple[float, datetime, float]] = []
     for start_ts, aenderung in bereinigte_aenderungen(
         zeilen.get(entity_id, []), toleranz, entity_id
     ):
         beginn = dt_util.as_local(dt_util.utc_from_timestamp(start_ts))
-        if beginn.year != jahr:
-            # Vorlauf und die Stunde, die genau am Ende beginnt, gehören nicht dazu
-            continue
+        # Vorlauf und die Stunde, die genau am Ende beginnt, gehören nicht dazu
+        if beginn.year == jahr:
+            stunden.append((start_ts, beginn, aenderung))
+    return stunden, einheit
+
+
+def in_kwh(einheit: str | None) -> float:
+    """Faktor von der Einheit der Statistik auf kWh (m³ bleiben m³)."""
+    return _FAKTOR.get(einheit, 1.0)
+
+
+async def hat_preis_statistik(hass: HomeAssistant, entity_id: str) -> bool:
+    """True, wenn es eine Langzeitstatistik mit Mittelwerten gibt."""
+    meta = await get_instance(hass).async_add_executor_job(
+        lambda: get_metadata(hass, statistic_ids={entity_id})
+    )
+    eintrag = meta.get(entity_id)
+    return bool(eintrag and eintrag[1].get("mean_type"))
+
+
+async def stundenpreise(hass: HomeAssistant, entity_id: str, jahr: int) -> dict[float, float]:
+    """Mittlerer Preis je Stunde in ct/kWh (Beginn der Stunde → Preis)."""
+    zone = dt_util.DEFAULT_TIME_ZONE
+    start = dt_util.as_utc(datetime(jahr, 1, 1, tzinfo=zone))
+    ende = dt_util.as_utc(datetime(jahr + 1, 1, 1, tzinfo=zone))
+
+    def _lade():
+        meta = get_metadata(hass, statistic_ids={entity_id})
+        zeilen = statistics_during_period(
+            hass, start, ende, {entity_id}, "hour", None, {"mean"}
+        )
+        return meta, zeilen
+
+    meta, zeilen = await get_instance(hass).async_add_executor_job(_lade)
+    einheit = (meta.get(entity_id, (None, {}))[1] or {}).get("unit_of_measurement")
+    faktor = faktor_ct(einheit)
+    return {
+        z["start"]: z["mean"] * faktor
+        for z in zeilen.get(entity_id, [])
+        if z.get("mean") is not None
+    }
+
+
+async def monatswerte(
+    hass: HomeAssistant,
+    entity_id: str,
+    jahr: int,
+    umrechnung: Callable[[int, float], float] | None = None,
+) -> dict[int, float]:
+    """Monatlicher Verbrauch in kWh (Monate ohne Daten fehlen).
+
+    Grundlage sind die Stundenwerte, damit Scheinsprünge erkannt werden können.
+    """
+    stunden, einheit = await stundenwerte(hass, entity_id, jahr)
+    summen: dict[int, float] = {}
+    for _start_ts, beginn, aenderung in stunden:
         summen[beginn.month] = summen.get(beginn.month, 0.0) + aenderung
 
     ergebnis: dict[int, float] = {}
@@ -149,7 +200,7 @@ async def monatswerte(
         if einheit == "m³":
             wert = umrechnung(monat, aenderung) if umrechnung else aenderung
         else:
-            wert = aenderung * _FAKTOR.get(einheit, 1.0)
+            wert = aenderung * in_kwh(einheit)
         if wert < 0:
             if (entity_id, jahr, monat) not in _GEWARNT:
                 _GEWARNT.add((entity_id, jahr, monat))

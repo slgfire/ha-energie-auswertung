@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import calendar
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
@@ -32,8 +34,24 @@ from .const import (
     WP_ART_ZWISCHENZAEHLER,
     konfig,
 )
+from .dynamisch import (
+    Preise,
+    Stunden,
+    Tage,
+    durchschnitt_ct,
+    faktor_ct,
+    tageskosten,
+    zeitraum_durchschnitt,
+)
 from .models import EnergieDaten, Vertrag
-from .statistik import erstes_jahr, gas_einheit, monatswerte
+from .statistik import (
+    erstes_jahr,
+    gas_einheit,
+    in_kwh,
+    monatswerte,
+    stundenpreise,
+    stundenwerte,
+)
 from .store import EnergieStore
 from .tarif import (
     Kosten,
@@ -110,6 +128,8 @@ class SparteErgebnis:
     kosten_bisher: Kosten
     kosten_prognose: Kosten
     kwh_prognose: float
+    # Nur bei dynamischem Tarif im laufenden Jahr, sonst None
+    stunden_ohne_preis: int | None = None
     # None: kein Abschlag eingetragen oder Verbrauchsdaten fehlen
     abschlag: AbschlagVorhersage | None = None
 
@@ -131,6 +151,8 @@ class EnergieErgebnis:
     # Zähler → {"Jahr": 12 Monatswerte in kWh (None = Zukunft/keine Daten)}
     # für laufendes und Vorjahr; Grundlage der Monatsdiagramme
     monate: dict[str, dict[str, list[float | None]]] = field(default_factory=dict)
+    # Dynamische Verträge: Vertrags-ID → Durchschnittspreis in ct/kWh
+    durchschnitt: dict[str, float] = field(default_factory=dict)
 
 
 def _verteilt(jahr: int, kwh: float) -> dict[int, float]:
@@ -163,6 +185,12 @@ class EnergieCoordinator(DataUpdateCoordinator[EnergieErgebnis]):
         # Rohwerte (kWh bzw. m³) abgeschlossener Jahre: (Jahr, Zähler) → Monate
         self._cache: dict[tuple[int, str], dict[int, float]] = {}
         self._cache_jahr: int | None = None
+        # Dynamische Tarife, abgeschlossene Jahre: Stundenwerte je Zähler bzw. Preissensor
+        self._cache_stunden: dict[tuple[int, str], Stunden] = {}
+        self._cache_preise: dict[tuple[int, str], Preise] = {}
+        self._preis_sensoren: set[str] = set()
+        self._preis_abmelden: CALLBACK_TYPE | None = None
+        entry.async_on_unload(self._preise_abmelden)
         self._erstes_jahr: dict[str, int | None] = {}
         # Letzter Paperless-Sync: Zeitpunkt des letzten Erfolgs und Ergebnis des letzten Laufs
         self.paperless_sync: tuple[datetime | None, dict[str, Any]] | None = None
@@ -184,12 +212,74 @@ class EnergieCoordinator(DataUpdateCoordinator[EnergieErgebnis]):
             return self._cache[(jahr, schluessel)]
         # Identität: m³ bleiben m³, die Umrechnung erfolgt mit aktuellen Verträgen
         werte = await monatswerte(self.hass, entity_id, jahr, lambda _m, x: x)
-        neujahr = heute.month == 1 and heute.day == 1 and jahr == heute.year - 1
         # Leere Ergebnisse nicht merken: Die Statistik kann noch nachkommen
         # (Recorder schreibt nach einem Import oder einer Migration noch)
-        if werte and jahr < heute.year and not neujahr:
+        if werte and self._abgeschlossen(jahr, heute):
             self._cache[(jahr, schluessel)] = werte
         return werte
+
+    @callback
+    def _preise_abmelden(self) -> None:
+        if self._preis_abmelden:
+            self._preis_abmelden()
+            self._preis_abmelden = None
+        self._preis_sensoren = set()
+
+    @callback
+    def _preise_verfolgen(self, sensoren: set[str]) -> None:
+        """„Preis aktuell“ sofort mitführen, wenn sich ein Stundenpreis ändert."""
+        if sensoren == self._preis_sensoren:
+            return
+        self._preise_abmelden()
+        self._preis_sensoren = sensoren
+        if sensoren:
+            self._preis_abmelden = async_track_state_change_event(
+                self.hass, sensoren, self._preis_geaendert
+            )
+
+    @callback
+    def _preis_geaendert(self, _event) -> None:
+        self.async_update_listeners()
+
+    def preis_jetzt_ct(self, vertrag: Vertrag) -> float | None:
+        """Aktueller Arbeitspreis; bei dynamischem Tarif der Wert des Preissensors."""
+        if not vertrag.preis_sensor:
+            return vertrag.arbeitspreis_ct
+        st = self.hass.states.get(vertrag.preis_sensor)
+        if st is None or st.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return None
+        try:
+            return float(st.state) * faktor_ct(st.attributes.get("unit_of_measurement"))
+        except ValueError:
+            return None
+
+    async def _stunden(
+        self, schluessel: str, entity_id: str, jahr: int, heute: date
+    ) -> Stunden:
+        """Stundenwerte des Zählers in kWh bzw. m³; abgeschlossene Jahre aus dem Cache."""
+        if jahr < heute.year and (jahr, schluessel) in self._cache_stunden:
+            return self._cache_stunden[(jahr, schluessel)]
+        roh, einheit = await stundenwerte(self.hass, entity_id, jahr)
+        faktor = in_kwh(einheit)
+        werte = [(ts, beginn.date(), wert * faktor) for ts, beginn, wert in roh]
+        if werte and self._abgeschlossen(jahr, heute):
+            self._cache_stunden[(jahr, schluessel)] = werte
+        return werte
+
+    async def _preise(self, entity_id: str, jahr: int, heute: date) -> Preise:
+        """Stundenpreise in ct/kWh; abgeschlossene Jahre aus dem Cache."""
+        if jahr < heute.year and (jahr, entity_id) in self._cache_preise:
+            return self._cache_preise[(jahr, entity_id)]
+        werte = await stundenpreise(self.hass, entity_id, jahr)
+        if werte and self._abgeschlossen(jahr, heute):
+            self._cache_preise[(jahr, entity_id)] = werte
+        return werte
+
+    @staticmethod
+    def _abgeschlossen(jahr: int, heute: date) -> bool:
+        """Vorjahre; am 1.1. kann die Statistik des 31.12. noch fehlen."""
+        neujahr = heute.month == 1 and heute.day == 1 and jahr == heute.year - 1
+        return jahr < heute.year and not neujahr
 
     def _gas_umrechnung(self, k: dict, vertraege: list[Vertrag], jahr: int):
         def umrechnung(monat: int, m3: float) -> float:
@@ -226,6 +316,8 @@ class EnergieCoordinator(DataUpdateCoordinator[EnergieErgebnis]):
         jahr = heute.year
         if self._cache_jahr != jahr:
             self._cache.clear()
+            self._cache_stunden.clear()
+            self._cache_preise.clear()
             self._erstes_jahr.clear()
             self._cache_jahr = jahr
 
@@ -233,6 +325,7 @@ class EnergieCoordinator(DataUpdateCoordinator[EnergieErgebnis]):
         gas_m3 = "gas" in zaehler and await gas_einheit(self.hass, zaehler["gas"]) == "m3"
 
         gemerkt: dict[tuple[str, int], dict[int, float]] = {}
+        geschaetzt: set[tuple[str, int]] = set()  # Jahreswert statt Statistik
 
         async def monate(name: str, j: int) -> dict[int, float]:
             """kWh je Monat; Vorjahre mit Lücken aus daten.jahreswerte.
@@ -255,6 +348,7 @@ class EnergieCoordinator(DataUpdateCoordinator[EnergieErgebnis]):
                 seed = daten.jahreswerte.get(j, {}).get(name)
                 if seed:
                     werte = _verteilt(j, float(seed))
+                    geschaetzt.add((name, j))
             gemerkt[(name, j)] = werte
             return werte
 
@@ -265,21 +359,67 @@ class EnergieCoordinator(DataUpdateCoordinator[EnergieErgebnis]):
         sparten = vertragssparten(k)
         ergebnis = EnergieErgebnis(jahr=jahr, heute=heute, daten=daten)
 
+        async def stunden(name: str, j: int) -> Stunden:
+            werte = await self._stunden(name, zaehler[name], j, heute)
+            if name == "gas" and gas_m3:
+                umrechnung = self._gas_umrechnung(k, daten.vertraege, j)
+                werte = [(ts, tag, umrechnung(tag.month, x)) for ts, tag, x in werte]
+            return werte
+
+        # Dynamische Verträge rechnen überall, wo ein fester Preis nötig ist
+        # (Prognose, PV-Ersparnis), mit ihrem Durchschnittspreis
+        vertraege: list[Vertrag] = []
+        for v in daten.vertraege:
+            name = SPARTE_ZAEHLER.get(v.sparte)
+            if v.preis_sensor and v.sparte in sparten and name in zaehler:
+                von, bis = zeitraum_durchschnitt(v, heute)
+                std: Stunden = []
+                preise: Preise = {}
+                for j in range(von.year, bis.year + 1):
+                    std += await stunden(name, j)
+                    preise |= await self._preise(v.preis_sensor, j, heute)
+                schnitt = durchschnitt_ct(std, preise, von, bis)
+                if schnitt is not None:
+                    ergebnis.durchschnitt[v.id] = schnitt
+                    v = replace(v, arbeitspreis_ct=schnitt)
+            vertraege.append(v)
+
+        async def dynamisch(sparte: str, j: int) -> tuple[Tage, int | None]:
+            """Gemessene Tageskosten im Jahr; leer ohne dynamischen Vertrag."""
+            name = SPARTE_ZAEHLER[sparte]
+            sensoren = {
+                v.preis_sensor
+                for v in daten.vertraege
+                if v.sparte == sparte
+                and v.preis_sensor
+                and v.vertragsbeginn.year <= j <= v.vertragsende.year
+            }
+            if not sensoren or name not in zaehler or (name, j) in geschaetzt:
+                return {}, None
+            return tageskosten(
+                await stunden(name, j),
+                {s: await self._preise(s, j, heute) for s in sensoren},
+                daten.vertraege,
+                sparte,
+            )
+
         # Laufendes Jahr je Vertragssparte
         for sparte in sparten:
             name = SPARTE_ZAEHLER[sparte]
             akt = await monate(name, jahr)
             vorjahr = await monate(name, jahr - 1)
             anteile = profil(vorjahr)
+            tage, ohne_preis = await dynamisch(sparte, jahr)
             kosten_prog, kwh_prog = prognose(
-                akt, daten.vertraege, sparte, jahr, jetzt, anteile
+                akt, vertraege, sparte, jahr, jetzt, anteile, tage
             )
-            vertrag = vertrag_am(daten.vertraege, sparte, heute)
+            vertrag = vertrag_am(vertraege, sparte, heute)
             ergebnis.sparten[sparte] = SparteErgebnis(
                 vertrag=vertrag,
-                kosten_bisher=kosten_zeitraum(akt, daten.vertraege, sparte, jahr, heute),
+                kosten_bisher=kosten_zeitraum(akt, vertraege, sparte, jahr, heute, tage),
                 kosten_prognose=kosten_prog,
                 kwh_prognose=kwh_prog,
+                stunden_ohne_preis=ohne_preis,
                 abschlag=vorhersage(
                     vertrag,
                     heute,
@@ -300,13 +440,15 @@ class EnergieCoordinator(DataUpdateCoordinator[EnergieErgebnis]):
             eintrag: dict[str, Any] = {}
             for sparte in sparten:
                 name = SPARTE_ZAEHLER[sparte]
+                verbrauch = await monate(name, j)
                 werte = jahreskosten(
                     j,
                     sparte,
-                    await monate(name, j),
-                    daten.vertraege,
+                    verbrauch,
+                    vertraege,
                     daten.ist_werte,
                     bis=bis,
+                    tage=(await dynamisch(sparte, j))[0],
                 )
                 if werte["quelle"] != "rechnung" and not await hat_daten(name, j):
                     # Weder Statistik noch Seed: keine Grundpreis-Phantomkosten
@@ -352,7 +494,7 @@ class EnergieCoordinator(DataUpdateCoordinator[EnergieErgebnis]):
                 "amortisation": pv_rechnung.amortisation(
                     daten.pv,
                     pv_jahre,
-                    daten.vertraege,
+                    vertraege,
                     heute,
                     daten.ist_werte,
                 ),
@@ -369,4 +511,11 @@ class EnergieCoordinator(DataUpdateCoordinator[EnergieErgebnis]):
 
         ergebnis.kuendigung = kuendigung_naechste(daten.vertraege, heute)
         ergebnis.bonus_offen = bonus_offen(daten.vertraege, heute)
+        self._preise_verfolgen(
+            {
+                e.vertrag.preis_sensor
+                for e in ergebnis.sparten.values()
+                if e.vertrag and e.vertrag.preis_sensor
+            }
+        )
         return ergebnis
