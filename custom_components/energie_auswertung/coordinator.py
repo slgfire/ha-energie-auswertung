@@ -410,10 +410,18 @@ class EnergieCoordinator(DataUpdateCoordinator[EnergieErgebnis]):
             vorjahr = await monate(name, jahr - 1)
             anteile = profil(vorjahr)
             tage, ohne_preis = await dynamisch(sparte, jahr)
-            kosten_prog, kwh_prog = prognose(
-                akt, vertraege, sparte, jahr, jetzt, anteile, tage
-            )
             vertrag = vertrag_am(vertraege, sparte, heute)
+            annahme = vertrag.annahme_kwh if vertrag else None
+            kosten_prog, kwh_prog = prognose(
+                akt,
+                vertraege,
+                sparte,
+                jahr,
+                jetzt,
+                anteile,
+                tage,
+                verbrauch_basis(heute, 0, vorjahr, annahme),
+            )
             ergebnis.sparten[sparte] = SparteErgebnis(
                 vertrag=vertrag,
                 kosten_bisher=kosten_zeitraum(akt, vertraege, sparte, jahr, heute, tage),
@@ -427,9 +435,7 @@ class EnergieCoordinator(DataUpdateCoordinator[EnergieErgebnis]):
                     / calendar.monthrange(jahr, heute.month)[1],
                     {jahr - 1: vorjahr, jahr: akt},
                     anteile,
-                    verbrauch_basis(
-                        heute, kwh_prog, vorjahr, vertrag.annahme_kwh if vertrag else None
-                    ),
+                    verbrauch_basis(heute, kwh_prog, vorjahr, annahme),
                 ),
             )
 

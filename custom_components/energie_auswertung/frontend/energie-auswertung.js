@@ -1294,10 +1294,14 @@ function verbrauchDiagramm(jw, sparten, pv) {
   });
 }
 
-/** Jinja: Vertrag einer Sparte, der im Jahr (heute + d) beginnt. */
+/** Jinja: Vertrag einer Sparte, der im Jahr (heute + d) beginnt; für das laufende
+ *  Jahr zuerst der heute gültige, auch wenn er schon im Vorjahr begonnen hat. */
 const J_VERTRAG = (vt, sparte, d) =>
-  `{% set l = (state_attr('${vt}','vertraege') or []) | selectattr('sparte','eq','${sparte}')` +
-  ` | selectattr('vertragsbeginn','match', (now().year + ${d})|string) | list %}{% set v = l[-1] if l else none %}`;
+  `{% set a = (state_attr('${vt}','vertraege') or []) | selectattr('sparte','eq','${sparte}') | list %}` +
+  `{% set l = a | selectattr('vertragsbeginn','match', (now().year + ${d})|string) | list %}` +
+  (d ? "" : `{% set h = now().strftime('%Y-%m-%d') %}` +
+    `{% set l = (a | selectattr('vertragsbeginn','le',h) | selectattr('vertragsende','ge',h) | list) or l %}`) +
+  `{% set v = l[-1] if l else none %}`;
 
 function vertragsKachel(vt, s, d, nav) {
   const v = J_VERTRAG(vt, s.k, d);

@@ -148,13 +148,22 @@ def prognose(
     jetzt: datetime,
     profil_anteile: list[float],
     tage: dict[date, tuple[float, float]] | None = None,
+    januar_kwh: float | None = None,
 ) -> tuple[Kosten, float]:
-    """Kosten fürs ganze Jahr und hochgerechneter Jahresverbrauch (kWh)."""
+    """Kosten fürs ganze Jahr und hochgerechneter Jahresverbrauch (kWh).
+
+    Im Januar ist die Hochrechnung aus wenigen Tagen wertlos. Dann kommt der
+    Rest des Jahres aus ``januar_kwh`` (Vorjahr oder Annahme), falls bekannt.
+    """
     m = jetzt.month
     teil = (jetzt.day - 1 + jetzt.hour / 24) / _tage_im_monat(jahr, m)
     anteil = sum(profil_anteile[: m - 1]) + profil_anteile[m - 1] * teil
-    anteil = max(anteil, 0.01)
-    kwh_prognose = sum(float(w or 0) for w in monats_kwh.values()) / anteil
+    bisher = sum(float(w or 0) for w in monats_kwh.values())
+    if m == 1 and januar_kwh:
+        rest_kwh = januar_kwh
+        kwh_prognose = bisher + januar_kwh * (1 - anteil)
+    else:
+        rest_kwh = kwh_prognose = bisher / max(anteil, 0.01)
 
     # Gemessenes bleibt; nur der restliche Teil des Jahres (Rest des laufenden
     # Monats und die Folgemonate) wird nach Profil hochgerechnet. Die Summe
@@ -165,9 +174,9 @@ def prognose(
         if i < m:
             voll[i] = gemessen
         elif i == m:
-            voll[i] = gemessen + kwh_prognose * profil_anteile[i - 1] * (1 - teil)
+            voll[i] = gemessen + rest_kwh * profil_anteile[i - 1] * (1 - teil)
         else:
-            voll[i] = kwh_prognose * profil_anteile[i - 1]
+            voll[i] = rest_kwh * profil_anteile[i - 1]
     kosten = kosten_zeitraum(voll, vertraege, sparte, jahr, date(jahr, 12, 31), tage)
     return kosten, round(kwh_prognose)
 

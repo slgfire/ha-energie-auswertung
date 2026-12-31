@@ -103,6 +103,23 @@ def test_prognose_jahresanfang_ohne_division_durch_null():
     assert k.eur == 144.0
 
 
+def test_prognose_januar_nutzt_vorjahresverbrauch():
+    v = _v("a", "2026-01-01", "2026-12-31", ap=30.0, gp=12.0, bonus=200)
+    p = [1 / 12] * 12
+    # Neujahr ohne Messwerte: ganzes Jahr nach Vorjahr statt nur Grundpreis minus Bonus
+    k, kwh = prognose({}, [v], "strom", 2026, datetime(2026, 1, 1), p, januar_kwh=1200)
+    assert kwh == 1200
+    assert k.eur == pytest.approx(1200 * 0.30 + 144 - 200, abs=0.01)
+    # Mitte Januar: Gemessenes plus Rest des Vorjahresprofils
+    k, kwh = prognose({1: 80}, [v], "strom", 2026, datetime(2026, 1, 16, 12), p, januar_kwh=1200)
+    assert kwh == 80 + 1150
+    assert k.kwh == pytest.approx(1230, abs=0.01)
+    # Ab Februar zählt nur noch die Hochrechnung
+    ohne, _ = prognose({1: 80}, [v], "strom", 2026, datetime(2026, 2, 1), p)
+    mit, _ = prognose({1: 80}, [v], "strom", 2026, datetime(2026, 2, 1), p, januar_kwh=1200)
+    assert mit == ohne
+
+
 def test_prognose_jahresmitte_linear():
     v = _v("a", "2026-01-01", "2026-12-31", ap=30.0, gp=12.0)
     monate = {m: 100 for m in range(1, 7)}
