@@ -77,7 +77,6 @@ vertrag_eintragen:
           min: 0
           max: 10000000
           unit_of_measurement: kWh/a
-          unit_of_measurement: kWh
     kuendigungsfrist:
       selector:
         text: {}
